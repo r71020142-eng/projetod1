@@ -68,6 +68,19 @@ export interface AulaPendenteAvaliacao {
   professorNome?: string;
 }
 
+export interface AvaliacaoProfessorSanitizada {
+  id: string;
+  aula_id: string;
+  turma_id: string | null;
+  aula_titulo: string;
+  aula_data: string;
+  aula_horario: string;
+  turma_nome: string;
+  nota: number;
+  comentario: string | null;
+  created_at: string;
+}
+
 const LOCAL_STORAGE_KEY = "mtd_avaliacoes_aulas_v1";
 
 function mapRowToAvaliacao(row: AvaliacaoDbRow): AvaliacaoAula {
@@ -208,16 +221,40 @@ export const avaliacaoAulaRepository = {
         return list.filter((a) => a.professorId === professorId && a.status !== "invalidada");
       }
 
-      // Consulta protegida: nunca seleciona dados do aluno para o professor
-      const { data, error } = await client
-        .from("avaliacoes_aulas")
-        .select("id, aula_id, turma_id, professor_id, nota, comentario, nota_aula, nota_professor, status, created_at, updated_at")
-        .eq("professor_id", professorId)
-        .neq("status", "invalidada")
-        .order("created_at", { ascending: false });
+      // Consulta sanitizada via RPC SECURITY DEFINER (anonimato real sem expor aluno_id)
+      const { data, error } = await client.rpc("listar_avaliacoes_professor");
 
+      if (error || !data) {
+        return [];
+      }
+
+      const rows = data as AvaliacaoProfessorSanitizada[];
+      return rows.map((r) => ({
+        id: r.id,
+        aulaId: r.aula_id,
+        alunoId: "", // Estritamente anônimo
+        professorId,
+        turmaId: r.turma_id || undefined,
+        nota: r.nota,
+        comentario: r.comentario || undefined,
+        status: "analisada" as StatusAvaliacaoAula,
+        notaAula: r.nota * 2,
+        notaProfessor: r.nota * 2,
+        opiniaoAula: r.comentario || undefined,
+        createdAt: r.created_at,
+      }));
+    } catch {
+      return [];
+    }
+  },
+
+  async listarAvaliacoesProfessorSanitizadas(): Promise<AvaliacaoProfessorSanitizada[]> {
+    try {
+      const client = createBrowserSupabaseClient();
+      if (!client) return [];
+      const { data, error } = await client.rpc("listar_avaliacoes_professor");
       if (error || !data) return [];
-      return data.map((row: AvaliacaoDbRow) => mapRowToAvaliacao(row));
+      return data as AvaliacaoProfessorSanitizada[];
     } catch {
       return [];
     }

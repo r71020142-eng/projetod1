@@ -3,17 +3,17 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-interface ProfessorFeedRow {
+interface ProfessorRpcRow {
   id: string;
   aula_id: string;
   turma_id: string | null;
-  professor_id: string;
+  aula_titulo: string;
+  aula_data: string;
+  aula_horario: string;
+  turma_nome: string;
   nota: number | null;
   comentario: string | null;
-  status: string;
   created_at: string;
-  aulas: { id: string; titulo: string; data: string; horario: string } | null;
-  turmas: { id: string; nome: string } | null;
 }
 
 export async function GET() {
@@ -63,36 +63,18 @@ export async function GET() {
       );
     }
 
-    const professorId = professorRow.id;
+    // Busca avaliações sanitizadas exclusivamente via RPC SECURITY DEFINER (anonimato garantido em banco)
+    const { data: rows, error: rpcError } = await supabase.rpc("listar_avaliacoes_professor");
 
-    // Busca avaliações válidas do professor (sem dados pessoais do aluno)
-    const { data: rows, error: queryError } = await supabase
-      .from("avaliacoes_aulas")
-      .select(`
-        id,
-        aula_id,
-        turma_id,
-        professor_id,
-        nota,
-        comentario,
-        status,
-        created_at,
-        aulas ( id, titulo, data, horario ),
-        turmas ( id, nome )
-      `)
-      .eq("professor_id", professorId)
-      .neq("status", "invalidada")
-      .order("created_at", { ascending: false });
-
-    if (queryError) {
-      console.error("[api/professor/avaliacoes] Erro query:", queryError);
+    if (rpcError) {
+      console.error("[api/professor/avaliacoes] Erro RPC:", rpcError);
       return NextResponse.json(
         { error: "Erro ao consultar avaliações" },
         { status: 500 }
       );
     }
 
-    const rawList = rows || [];
+    const rawList = (rows as unknown as ProfessorRpcRow[]) || [];
 
     // Cálculo das métricas
     const distribuicao: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -102,7 +84,7 @@ export async function GET() {
     let soma30 = 0;
     let count30 = 0;
 
-    const feedbacks = ((rawList as unknown as ProfessorFeedRow[]) || []).map((item) => {
+    const feedbacks = rawList.map((item) => {
       const n = (item.nota !== null && item.nota !== undefined && item.nota >= 1 && item.nota <= 5 ? item.nota : 5) as 1 | 2 | 3 | 4 | 5;
       distribuicao[n] = (distribuicao[n] || 0) + 1;
       soma += n;
@@ -116,11 +98,11 @@ export async function GET() {
       return {
         id: item.id,
         aulaId: item.aula_id,
-        aulaTitulo: item.aulas?.titulo || "Aula",
-        aulaData: item.aulas?.data || "",
-        aulaHorario: item.aulas?.horario || "",
-        turmaId: item.turma_id,
-        turmaNome: item.turmas?.nome || "Turma",
+        aulaTitulo: item.aula_titulo || "Aula",
+        aulaData: item.aula_data || "",
+        aulaHorario: item.aula_horario || "",
+        turmaId: item.turma_id || undefined,
+        turmaNome: item.turma_nome || "Turma",
         nota: n,
         comentario: item.comentario || null,
         data: item.created_at,

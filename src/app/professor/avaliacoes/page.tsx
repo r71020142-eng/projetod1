@@ -14,17 +14,6 @@ import {
 import { useProfessorIdentity } from "../ProfessorLayoutClient";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 
-interface FallbackRow {
-  id: string;
-  aula_id: string;
-  turma_id: string | null;
-  nota: number | null;
-  comentario: string | null;
-  created_at: string;
-  aulas: { id: string; titulo: string; data: string; horario: string } | null;
-  turmas: { id: string; nome: string } | null;
-}
-
 interface AvaliacaoDbRow {
   id: string;
   titulo: string;
@@ -108,26 +97,22 @@ export default function ProfessorAvaliacoesPage() {
             });
           }
         } else if (supabase) {
-          // Fallback seguro direto no Supabase (SEM referências a alunos)
-          const { data: rows } = await supabase
-            .from("avaliacoes_aulas")
-            .select(`
-              id,
-              aula_id,
-              turma_id,
-              professor_id,
-              nota,
-              comentario,
-              status,
-              created_at,
-              aulas ( id, titulo, data, horario ),
-              turmas ( id, nome )
-            `)
-            .eq("professor_id", profId)
-            .neq("status", "invalidada")
-            .order("created_at", { ascending: false });
+          // Fallback exclusivamente via RPC sanitizada (anonimato garantido em banco)
+          const { data: rows } = await supabase.rpc("listar_avaliacoes_professor");
 
-          const rawList = (rows as unknown as FallbackRow[]) || [];
+          const rawList = (rows as unknown as Array<{
+            id: string;
+            aula_id: string;
+            turma_id: string | null;
+            aula_titulo: string;
+            aula_data: string;
+            aula_horario: string;
+            turma_nome: string;
+            nota: number | null;
+            comentario: string | null;
+            created_at: string;
+          }>) || [];
+
           const dist: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
           let soma = 0;
 
@@ -139,11 +124,11 @@ export default function ProfessorAvaliacoesPage() {
             return {
               id: r.id,
               aulaId: r.aula_id,
-              aulaTitulo: r.aulas?.titulo || "Aula",
-              aulaData: r.aulas?.data || "",
-              aulaHorario: r.aulas?.horario || "",
+              aulaTitulo: r.aula_titulo || "Aula",
+              aulaData: r.aula_data || "",
+              aulaHorario: r.aula_horario || "",
               turmaId: r.turma_id || undefined,
-              turmaNome: r.turmas?.nome || "Turma",
+              turmaNome: r.turma_nome || "Turma",
               nota: n,
               comentario: r.comentario || null,
               data: r.created_at,
