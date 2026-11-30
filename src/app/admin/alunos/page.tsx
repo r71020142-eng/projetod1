@@ -328,6 +328,14 @@ export default function AdminAlunosPage() {
         </div>
 
         <div className="flex items-center gap-3">
+          <Link
+            href="/admin/solicitacoes-cadastro"
+            className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs font-bold text-[#5046E5] shadow-2xs hover:bg-indigo-100 transition-colors"
+          >
+            <UserCheck className="h-4 w-4 stroke-[2.5]" />
+            <span>Fila de Autocadastro</span>
+          </Link>
+
           <button
             type="button"
             onClick={handleNovoAluno}
@@ -337,6 +345,49 @@ export default function AdminAlunosPage() {
             <span>Novo Aluno</span>
           </button>
         </div>
+      </div>
+
+      {/* Guia de Situações de Aluno */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+          <div className="flex items-center gap-2">
+            <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
+            <h4 className="text-xs font-bold text-slate-900">Aluno Operacional</h4>
+          </div>
+          <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+            Matriculado na escola com prontuário pedagógico e turmas ativas.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+          <div className="flex items-center gap-2">
+            <span className="flex h-2 w-2 rounded-full bg-indigo-500" />
+            <h4 className="text-xs font-bold text-slate-900">Conta de Acesso</h4>
+          </div>
+          <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+            Credenciais exclusivas gerenciadas pelo aluno, sem senhas expostas ao admin.
+          </p>
+        </div>
+
+        <Link
+          href="/admin/solicitacoes-cadastro"
+          className="rounded-2xl border border-amber-200/90 bg-amber-50/60 p-3.5 shadow-2xs hover:bg-amber-100/60 transition-colors group"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="flex h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+              <h4 className="text-xs font-bold text-amber-950 group-hover:text-amber-900">
+                Fila de Autocadastro →
+              </h4>
+            </div>
+            <span className="text-[10px] font-semibold text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full">
+              Ver solicitações
+            </span>
+          </div>
+          <p className="text-[11px] text-amber-900/80 mt-1 leading-snug">
+            Novos cadastros públicos aguardando aprovação pedagógica prévia.
+          </p>
+        </Link>
       </div>
 
       {/* Divergence Critical Error Banner */}

@@ -181,6 +181,12 @@ export function MaterialFormModal({
       for (const f of filesArray) {
         formData.append("files", f);
       }
+      if (destinoTipo) {
+        formData.append("destinoTipo", destinoTipo);
+      }
+      if (destinoId) {
+        formData.append("destinoId", destinoId);
+      }
 
       const res = await fetch("/api/materiais/upload", {
         method: "POST",
@@ -243,7 +249,7 @@ export function MaterialFormModal({
       setUploadProgressText("");
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
-  }, []);
+  }, [destinoTipo, destinoId]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;

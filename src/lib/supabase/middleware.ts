@@ -73,11 +73,14 @@ export async function updateSession(request: NextRequest) {
     pathname === "/login" ||
     pathname === "/esqueci-senha" ||
     pathname === "/redefinir-senha" ||
+    pathname === "/cadastro" ||
+    pathname.startsWith("/cadastro/") ||
+    pathname === "/aguardando-aprovacao" ||
     pathname.startsWith("/auth/") ||
     pathname === "/acesso-negado";
 
-  // Se o usuário já estiver logado e tentar acessar a tela de login ou recuperação, redireciona para seu portal
-  if (user && (pathname === "/login" || pathname === "/esqueci-senha")) {
+  // Se o usuário já estiver logado e tentar acessar a tela de login ou recuperação
+  if (user && (pathname === "/login" || pathname === "/esqueci-senha" || pathname === "/cadastro")) {
     const { data: profile } = await supabase
       .from("perfis")
       .select("role, status")
@@ -89,6 +92,27 @@ export async function updateSession(request: NextRequest) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = getDefaultDashboardForRole(role);
       redirectUrl.search = "";
+      return NextResponse.redirect(redirectUrl);
+    } else if (profile?.status === "inativo") {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/aguardando-aprovacao";
+      redirectUrl.search = "";
+      return NextResponse.redirect(redirectUrl);
+    }
+  }
+
+  // Se o usuário já estiver ativo e tentar acessar /aguardando-aprovacao, direciona para seu portal
+  if (user && pathname === "/aguardando-aprovacao") {
+    const { data: profile } = await supabase
+      .from("perfis")
+      .select("role, status")
+      .eq("id", user.id)
+      .single();
+
+    if (profile?.status === "ativo") {
+      const role = (profile.role as UserRole) || "aluno";
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = getDefaultDashboardForRole(role);
       return NextResponse.redirect(redirectUrl);
     }
   }
@@ -128,8 +152,13 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(deniedUrl);
     }
 
-    // Bloqueio de contas inativas ou bloqueadas
+    // Bloqueio de contas inativas ou pendentes de aprovação
     if (profile.status !== "ativo") {
+      if (profile.status === "inativo" && profile.role === "aluno") {
+        const waitingUrl = request.nextUrl.clone();
+        waitingUrl.pathname = "/aguardando-aprovacao";
+        return NextResponse.redirect(waitingUrl);
+      }
       const deniedUrl = request.nextUrl.clone();
       deniedUrl.pathname = "/acesso-negado";
       deniedUrl.searchParams.set("motivo", profile.status);

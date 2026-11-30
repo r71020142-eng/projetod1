@@ -1,7 +1,12 @@
 import assert from "node:assert";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://oaissugnjvrobhdrnain.supabase.co";
-const secretKey = process.env.SUPABASE_SECRET_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9haXNzdWduanZyb2JoZHJuYWluIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5MjQ4OTkxNSwiZXhwIjoyMTA4MDY1OTE1fQ.KNKpVOtux495gc2z-c_zq_F-CnUKXQAEghZvOXGB9rs";
+const secretKey = process.env.SUPABASE_SECRET_KEY;
+
+if (!secretKey) {
+  console.error("Configuração ausente: variável de ambiente necessária não configurada.");
+  process.exit(1);
+}
 
 async function main() {
   console.log("==================================================================");
