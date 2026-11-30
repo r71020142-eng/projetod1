@@ -21,11 +21,13 @@ import {
   Database,
   RotateCcw,
   AlertCircle,
+  User,
 } from "lucide-react";
-import { Aula, Turma, Professor } from "@/types";
+import { Aula, Turma, Professor, Aluno } from "@/types";
 import { aulaRepository } from "@/data/aulaRepository";
 import { turmaRepository } from "@/data/turmaRepository";
 import { professorRepository } from "@/data/professorRepository";
+import { alunoRepository } from "@/data/alunoRepository";
 import { getAcademicAgendaDataSource } from "@/data/repositoryFactory";
 import { useAdminIdentity } from "@/app/admin/AdminLayoutClient";
 import { AulaStatusBadge, AulaTipoBadge } from "@/components/common/TurmaBadges";
@@ -40,6 +42,7 @@ export default function AdminAgendaPage() {
   const [aulas, setAulas] = useState<Aula[]>([]);
   const [turmas, setTurmas] = useState<Turma[]>([]);
   const [professores, setProfessores] = useState<Professor[]>([]);
+  const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,6 +77,7 @@ export default function AdminAgendaPage() {
   const [viewMode, setViewMode] = useState<"lista" | "semanal">("lista");
   const [busca, setBusca] = useState("");
   const [filtroTurma, setFiltroTurma] = useState<string>("todas");
+  const [filtroAluno, setFiltroAluno] = useState<string>("todos");
   const [filtroProfessor, setFiltroProfessor] = useState<string>(
     isProfessor && professorOperationalId ? professorOperationalId : "todos"
   );
@@ -116,14 +120,16 @@ export default function AdminAgendaPage() {
     setLoading(true);
     setError(null);
     try {
-      const [listAulas, listTurmas, listProfs] = await Promise.all([
+      const [listAulas, listTurmas, listProfs, listAlunos] = await Promise.all([
         aulaRepository.listar(),
         turmaRepository.listar(),
         professorRepository.listar(),
+        alunoRepository.listar(),
       ]);
       setAulas(listAulas);
       setTurmas(listTurmas);
       setProfessores(listProfs);
+      setAlunos(listAlunos);
     } catch (err: unknown) {
       console.error("Erro ao carregar dados da agenda:", err);
       const msg = err instanceof Error ? err.message : "Não foi possível carregar os dados da agenda.";
@@ -158,6 +164,56 @@ export default function AdminAgendaPage() {
 
   const turmaMap = useMemo(() => new Map(turmas.map((t) => [t.id, t])), [turmas]);
   const profMap = useMemo(() => new Map(professores.map((p) => [p.id, p])), [professores]);
+  const alunoMap = useMemo(() => new Map(alunos.map((a) => [a.id, a])), [alunos]);
+
+  // Helper para obter os alunos vinculados a uma aula/turma
+  const getInfoAlunosAula = useCallback(
+    (turmaId?: string) => {
+      if (!turmaId) {
+        return {
+          nomes: [] as string[],
+          textoResumo: "",
+          isIndividual: false,
+          total: 0,
+        };
+      }
+      const turma = turmaMap.get(turmaId);
+      if (!turma || !turma.alunoIds || turma.alunoIds.length === 0) {
+        return {
+          nomes: [] as string[],
+          textoResumo: "",
+          isIndividual: false,
+          total: 0,
+        };
+      }
+
+      const nomes: string[] = [];
+      for (const id of turma.alunoIds) {
+        const alu = alunoMap.get(id);
+        if (alu?.nomeCompleto) {
+          nomes.push(alu.nomeCompleto);
+        }
+      }
+
+      const isIndividual = turma.modalidade === "individual" || turma.alunoIds.length === 1;
+      let textoResumo = "";
+      if (nomes.length === 1) {
+        textoResumo = nomes[0];
+      } else if (nomes.length === 2) {
+        textoResumo = `${nomes[0]} e ${nomes[1]}`;
+      } else if (nomes.length > 2) {
+        textoResumo = `${nomes[0]}, ${nomes[1]} (+${nomes.length - 2})`;
+      }
+
+      return {
+        nomes,
+        textoResumo,
+        isIndividual,
+        total: turma.alunoIds.length,
+      };
+    },
+    [turmaMap, alunoMap]
+  );
 
   // Turmas permitidas para o usuário logado
   const turmasDisponiveis = useMemo(() => {
@@ -183,6 +239,12 @@ export default function AdminAgendaPage() {
       }
 
       if (filtroTurma !== "todas" && a.turmaId !== filtroTurma) return false;
+      if (filtroAluno !== "todos") {
+        const turma = turmaMap.get(a.turmaId);
+        if (!turma?.alunoIds || !turma.alunoIds.includes(filtroAluno)) {
+          return false;
+        }
+      }
       if (!isProfessor && filtroProfessor !== "todos" && a.professorId !== filtroProfessor) {
         return false;
       }
@@ -195,12 +257,26 @@ export default function AdminAgendaPage() {
         const turmaMatch = turma?.nome.toLowerCase().includes(q);
         const prof = profMap.get(a.professorId);
         const profMatch = prof?.nomeCompleto.toLowerCase().includes(q);
-        return tituloMatch || !!turmaMatch || !!profMatch;
+        const infoAlunos = getInfoAlunosAula(a.turmaId);
+        const alunoMatch = infoAlunos.nomes.some((n) => n.toLowerCase().includes(q));
+        return tituloMatch || !!turmaMatch || !!profMatch || alunoMatch;
       }
 
       return true;
     });
-  }, [aulas, filtroTurma, filtroProfessor, filtroStatus, busca, turmaMap, profMap, isProfessor, professorOperationalId]);
+  }, [
+    aulas,
+    filtroTurma,
+    filtroAluno,
+    filtroProfessor,
+    filtroStatus,
+    busca,
+    turmaMap,
+    profMap,
+    getInfoAlunosAula,
+    isProfessor,
+    professorOperationalId,
+  ]);
 
   // Group by date for List View
   const aulasAgrupadasPorData = useMemo(() => {
@@ -393,7 +469,7 @@ export default function AdminAgendaPage() {
             <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-3" />
             <input
               type="text"
-              placeholder="Buscar por tema, turma ou professor..."
+              placeholder="Buscar por aluno, tema, turma ou professor..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               className="w-full pl-9 pr-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-200"
@@ -414,6 +490,23 @@ export default function AdminAgendaPage() {
                   {t.nome}
                 </option>
               ))}
+            </select>
+
+            {/* Aluno */}
+            <select
+              value={filtroAluno}
+              onChange={(e) => setFiltroAluno(e.target.value)}
+              className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:border-purple-500 max-w-[170px] truncate"
+            >
+              <option value="todos">Aluno: Todos</option>
+              {alunos
+                .slice()
+                .sort((a, b) => a.nomeCompleto.localeCompare(b.nomeCompleto))
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.nomeCompleto}
+                  </option>
+                ))}
             </select>
 
             {/* Professor (Locked if user is professor) */}
@@ -557,6 +650,7 @@ export default function AdminAgendaPage() {
             onClick={() => {
               setBusca("");
               setFiltroTurma("todas");
+              setFiltroAluno("todos");
               if (!isProfessor) setFiltroProfessor("todos");
               setFiltroStatus("todos");
             }}
@@ -584,6 +678,7 @@ export default function AdminAgendaPage() {
                 {grupo.aulas.map((aula) => {
                   const turma = turmaMap.get(aula.turmaId);
                   const prof = profMap.get(aula.professorId);
+                  const infoAlunos = getInfoAlunosAula(aula.turmaId);
 
                   // Count presenças registered
                   const presencasValues = aula.presencas ? Object.values(aula.presencas) : [];
@@ -610,11 +705,34 @@ export default function AdminAgendaPage() {
                           </div>
                         </div>
 
-                        {/* Title & Turma */}
-                        <div>
+                        {/* Title, Student Recognition & Turma */}
+                        <div className="space-y-1.5">
                           <h3 className="font-bold text-sm text-slate-900 line-clamp-1">{aula.titulo}</h3>
-                          <p className="text-xs font-semibold text-slate-600 mt-0.5 truncate">
-                            {turma?.nome || aula.turmaId}
+
+                          {/* Destaque do Aluno para facilitar o reconhecimento e leitura */}
+                          {infoAlunos.textoResumo ? (
+                            <div className="flex items-center gap-1.5 rounded-xl bg-purple-50/90 border border-purple-200/90 px-2.5 py-1 text-xs">
+                              <User className="h-3.5 w-3.5 text-purple-700 shrink-0" />
+                              <span className="text-slate-500 font-medium text-[11px]">
+                                {infoAlunos.isIndividual ? "Aluno:" : "Alunos:"}
+                              </span>
+                              <span
+                                className="font-bold text-purple-950 truncate"
+                                title={infoAlunos.nomes.join(", ")}
+                              >
+                                {infoAlunos.textoResumo}
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="text-[11px] text-slate-400 italic flex items-center gap-1">
+                              <User className="h-3 w-3 text-slate-300 shrink-0" />
+                              <span>Sem aluno vinculado</span>
+                            </div>
+                          )}
+
+                          <p className="text-xs font-semibold text-slate-500 truncate flex items-center gap-1">
+                            <span className="text-slate-400 font-normal">Turma:</span>
+                            <span className="text-slate-700">{turma?.nome || aula.turmaId}</span>
                           </p>
                         </div>
 
@@ -622,7 +740,10 @@ export default function AdminAgendaPage() {
                         <div className="text-xs text-slate-500 space-y-1 pt-1 border-t border-slate-50">
                           <div className="flex items-center justify-between">
                             <span className="truncate">Prof: {prof?.nomeCompleto || "Não atribuído"}</span>
-                            <span className="flex items-center gap-1 text-[11px] font-medium text-slate-600">
+                            <span
+                              className="flex items-center gap-1 text-[11px] font-medium text-slate-600"
+                              title={infoAlunos.nomes.length > 0 ? infoAlunos.nomes.join(", ") : undefined}
+                            >
                               <Users className="h-3 w-3 text-slate-400" />
                               {totalAlunosTurma} {totalAlunosTurma === 1 ? "aluno" : "alunos"}
                             </span>
@@ -777,6 +898,7 @@ export default function AdminAgendaPage() {
                   ) : (
                     aulasDoDia.map((a) => {
                       const turma = turmaMap.get(a.turmaId);
+                      const infoAlunos = getInfoAlunosAula(a.turmaId);
                       return (
                         <div
                           key={a.id}
@@ -790,7 +912,20 @@ export default function AdminAgendaPage() {
                             </div>
                           </div>
 
-                          <p className="font-semibold text-slate-800 line-clamp-2 leading-tight">
+                          {/* Nome do Aluno em Destaque na Semana */}
+                          {infoAlunos.textoResumo ? (
+                            <div
+                              className="flex items-center gap-1 text-[11px] font-extrabold text-purple-950 bg-purple-50/90 border border-purple-200/80 px-2 py-0.5 rounded-lg truncate shadow-2xs"
+                              title={infoAlunos.nomes.join(", ")}
+                            >
+                              <User className="h-3 w-3 text-purple-600 shrink-0" />
+                              <span className="truncate">{infoAlunos.textoResumo}</span>
+                            </div>
+                          ) : (
+                            <p className="text-[10px] text-slate-400 italic">Sem aluno</p>
+                          )}
+
+                          <p className="font-semibold text-slate-800 line-clamp-1 leading-tight text-xs">
                             {a.titulo}
                           </p>
 

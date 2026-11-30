@@ -11,11 +11,13 @@ import {
   Clock,
   RotateCcw,
   Sparkles,
+  User,
 } from "lucide-react";
-import { Aula, Turma, Professor, ConflitoHorario, TipoAula } from "@/types";
+import { Aula, Turma, Professor, Aluno, ConflitoHorario, TipoAula } from "@/types";
 import { aulaRepository } from "@/data/aulaRepository";
 import { turmaRepository } from "@/data/turmaRepository";
 import { professorRepository } from "@/data/professorRepository";
+import { alunoRepository } from "@/data/alunoRepository";
 
 interface AulaFormModalProps {
   isOpen: boolean;
@@ -97,6 +99,7 @@ export function AulaFormModal({
 
   const [turmas, setTurmas] = useState<Turma[]>([]);
   const [professores, setProfessores] = useState<Professor[]>([]);
+  const [alunos, setAlunos] = useState<Aluno[]>([]);
 
   // Form State
   const [turmaId, setTurmaId] = useState("");
@@ -131,17 +134,19 @@ export function AulaFormModal({
   const [checkingConflitos, setCheckingConflitos] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Load turmas and professores
+  // Load turmas, professores and alunos
   useEffect(() => {
     async function loadData() {
       if (!isOpen) return;
       try {
-        const [turmaList, profList] = await Promise.all([
+        const [turmaList, profList, alunoList] = await Promise.all([
           turmaRepository.listar(),
           professorRepository.listar(),
+          alunoRepository.listar(),
         ]);
         setTurmas(turmaList);
         setProfessores(profList);
+        setAlunos(alunoList);
       } catch (err) {
         console.error("Erro ao carregar dados para agendamento:", err);
       }
@@ -199,11 +204,23 @@ export function AulaFormModal({
     setIsSubmitting(false);
   }, [isOpen, aulaParaEditar, turmaIdPreselecionada]);
 
-  // Selected turma and professor
+  // Selected turma, professor and student mapping
   const selectedTurma = turmas.find((t) => t.id === turmaId);
   const selectedProfessor = selectedTurma
     ? professores.find((p) => p.id === selectedTurma.professorId)
     : null;
+
+  const alunoMap = useMemo(() => new Map(alunos.map((a) => [a.id, a])), [alunos]);
+
+  const nomesAlunosSelecionados = useMemo(() => {
+    if (!selectedTurma?.alunoIds) return [];
+    const nomes: string[] = [];
+    for (const id of selectedTurma.alunoIds) {
+      const alu = alunoMap.get(id);
+      if (alu?.nomeCompleto) nomes.push(alu.nomeCompleto);
+    }
+    return nomes;
+  }, [selectedTurma, alunoMap]);
 
   // Toggle day active state
   const handleToggleDia = (diaId: number) => {
@@ -775,21 +792,47 @@ export function AulaFormModal({
               }`}
             >
               <option value="">Selecione uma turma...</option>
-              {turmas.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.nome} — {t.modalidade === "individual" ? "Individual" : "Grupo"} ({t.alunoIds.length} alunos)
-                </option>
-              ))}
+              {turmas.map((t) => {
+                const nomes = t.alunoIds
+                  .map((id) => alunoMap.get(id)?.nomeCompleto)
+                  .filter(Boolean) as string[];
+                let resumo = "Sem alunos";
+                if (nomes.length === 1) {
+                  resumo = `Aluno: ${nomes[0]}`;
+                } else if (nomes.length > 1) {
+                  resumo = `${nomes.length} alunos: ${nomes.slice(0, 2).join(", ")}${nomes.length > 2 ? "..." : ""}`;
+                }
+                return (
+                  <option key={t.id} value={t.id}>
+                    {t.nome} — {t.modalidade === "individual" ? "Individual" : "Grupo"} ({resumo})
+                  </option>
+                );
+              })}
             </select>
             {errors.turmaId && <p className="text-xs text-rose-600 mt-1">{errors.turmaId}</p>}
 
-            {/* Display Professor Info automatically */}
+            {/* Display Student & Professor Info automatically */}
             {selectedTurma && (
-              <div className="mt-2 p-2.5 rounded-xl bg-purple-50/60 border border-purple-100 flex items-center justify-between text-xs text-purple-900">
-                <span className="text-slate-600">Professor responsável:</span>
-                <span className="font-bold text-purple-700">
-                  {selectedProfessor?.nomeCompleto || "Professor não encontrado"}
-                </span>
+              <div className="mt-2 p-2.5 rounded-xl bg-purple-50/70 border border-purple-100 text-xs space-y-1.5 shadow-2xs">
+                {nomesAlunosSelecionados.length > 0 && (
+                  <div className="flex items-center gap-1.5 text-purple-950 font-bold">
+                    <User className="h-3.5 w-3.5 text-purple-700 shrink-0" />
+                    <span className="text-slate-600 font-medium text-[11px]">
+                      {selectedTurma.modalidade === "individual" || selectedTurma.alunoIds.length === 1
+                        ? "Aluno da aula:"
+                        : "Alunos inscritos:"}
+                    </span>
+                    <span className="text-purple-900 font-extrabold truncate">
+                      {nomesAlunosSelecionados.join(", ")}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between text-slate-600 text-[11px] pt-1 border-t border-purple-100/60">
+                  <span>Professor responsável:</span>
+                  <span className="font-bold text-purple-700">
+                    {selectedProfessor?.nomeCompleto || "Professor não encontrado"}
+                  </span>
+                </div>
               </div>
             )}
           </div>
