@@ -367,6 +367,7 @@ export const aulaSupabaseRepository: IAulaRepository = {
       p_observacoes: dados.observacoes || null,
       p_serie_id: null,
       p_tipo: dados.tipo || (dados.titulo?.toLowerCase().includes("reposi") ? "reposicao" : "regular"),
+      p_confirmar_conflito: (dados as { conflitoConfirmado?: boolean; confirmarConflito?: boolean }).conflitoConfirmado || (dados as { conflitoConfirmado?: boolean; confirmarConflito?: boolean }).confirmarConflito || false,
     });
 
     if (error) {
