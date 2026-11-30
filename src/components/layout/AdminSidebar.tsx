@@ -19,6 +19,7 @@ import {
   Settings,
   X,
   CheckSquare,
+  UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isRouteAllowedForRole, type UserRole } from "@/lib/auth/permissions";
@@ -38,6 +39,7 @@ interface AdminNavItem {
 const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { title: "Visão geral", href: "/admin", icon: Home, exact: true, transKey: "navDashboard" },
   { title: "Alunos", href: "/admin/alunos", icon: Users, transKey: "navAlunos" },
+  { title: "Solicitações", href: "/admin/solicitacoes-cadastro", icon: UserCheck },
   { title: "Professores", href: "/admin/professores", icon: GraduationCap, transKey: "navProfessores" },
   { title: "Turmas", href: "/admin/turmas", icon: BookOpen, transKey: "navTurmas" },
   { title: "Agenda", href: "/admin/agenda", icon: Calendar, transKey: "navAgenda" },

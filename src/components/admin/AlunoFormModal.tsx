@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { X, AlertCircle, CheckCircle2, Key, Eye, EyeOff, GraduationCap } from "lucide-react";
+import { X, AlertCircle, CheckCircle2, GraduationCap, ShieldCheck } from "lucide-react";
 import { Aluno, NivelAluno, StatusCadastro } from "@/types";
 import { alunoRepository } from "@/data/alunoRepository";
 import { FormPersistenceNotice } from "@/components/common/FormPersistenceNotice";
@@ -43,10 +43,6 @@ export function AlunoFormModal({
     biografia: "",
   });
 
-  const [senha, setSenha] = useState("");
-  const [confirmarSenha, setConfirmarSenha] = useState("");
-  const [mostrarSenha, setMostrarSenha] = useState(false);
-
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -68,9 +64,6 @@ export function AlunoFormModal({
     setIsSubmitting(false);
     setErrors({});
     setGeneralError(null);
-    setSenha("");
-    setConfirmarSenha("");
-    setMostrarSenha(false);
 
     if (isOpen) {
       if (alunoParaEditar) {
@@ -135,29 +128,6 @@ export function AlunoFormModal({
       newErrors.objetivoIngles = locale === "en" ? "English learning goal is required." : "Objetivo com o inglês é obrigatório.";
     }
 
-    // Validação de senha: obrigatória no cadastro, opcional na edição
-    if (!isEditing) {
-      if (!senha) {
-        newErrors.senha = locale === "en" ? "Password is required for registration." : "A senha de acesso é obrigatória no cadastro.";
-      } else if (senha.length < 6) {
-        newErrors.senha = locale === "en" ? "Password must be at least 6 characters long." : "A senha deve ter pelo menos 6 caracteres.";
-      }
-
-      if (senha && senha !== confirmarSenha) {
-        newErrors.confirmarSenha = locale === "en" ? "Passwords do not match." : "As senhas não coincidem.";
-      }
-    } else {
-      // Se preencheu nova senha ao editar
-      if (senha) {
-        if (senha.length < 6) {
-          newErrors.senha = locale === "en" ? "New password must be at least 6 characters long." : "A nova senha deve ter pelo menos 6 caracteres.";
-        }
-        if (senha !== confirmarSenha) {
-          newErrors.confirmarSenha = locale === "en" ? "Passwords do not match." : "As senhas não coincidem.";
-        }
-      }
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -205,7 +175,6 @@ export function AlunoFormModal({
           sobreAluno: formData.sobreAluno.trim() || undefined,
           interesses: formData.interesses.trim() || undefined,
           biografia: formData.biografia.trim() || undefined,
-          senha: senha ? senha : undefined,
         };
 
         const res = await executeWithTimeout(
@@ -239,7 +208,6 @@ export function AlunoFormModal({
           sobreAluno: formData.sobreAluno.trim() || undefined,
           interesses: formData.interesses.trim() || undefined,
           biografia: formData.biografia.trim() || undefined,
-          senha: senha,
         };
 
         const res = await executeWithTimeout(
@@ -683,110 +651,41 @@ export function AlunoFormModal({
             </div>
           </div>
 
-          {/* Seção de Credenciais de Acesso (Senha) */}
-          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 sm:p-5 space-y-3.5">
-            <div className="flex items-center gap-2">
-              <div className="rounded-lg bg-indigo-600 p-1.5 text-white shadow-xs">
-                <Key className="h-4 w-4" />
+          {/* Seção Informativa de Acesso e Credenciais */}
+          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 sm:p-5 space-y-3">
+            <div className="flex items-start gap-2.5">
+              <div className="rounded-lg bg-indigo-600 p-1.5 text-white shadow-xs shrink-0 mt-0.5">
+                <ShieldCheck className="h-4 w-4" />
               </div>
               <div>
                 <h3 className="text-xs font-bold text-slate-900">
-                  {tModal.accessHeader}
+                  {locale === "en" ? "Student Access & Credentials" : "Credenciais e Acesso do Aluno"}
                 </h3>
-                <p className="text-[11px] text-slate-500">
-                  {tModal.accessSubtitle}
+                <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+                  {isEditing
+                    ? (locale === "en"
+                        ? "For security and privacy, administrators cannot view or directly modify student passwords. The student manages their own credentials."
+                        : "Por diretrizes de segurança, o administrador não visualiza nem altera senhas de alunos. O aluno define e gerencia sua própria senha de forma confidencial.")
+                    : (locale === "en"
+                        ? "Registering a student operationally prepares their academic record and portal access account. The student creates their own password via first access or self-registration."
+                        : "Ao cadastrar o aluno operacionalmente, a ficha pedagógica e a conta de acesso são preparadas com segurança. O próprio aluno definirá sua senha no primeiro acesso/recuperação.")}
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label
-                    htmlFor="senha"
-                    className="block text-[11px] font-semibold text-slate-700"
-                  >
-                    {tModal.password} {!isEditing && <span className="text-rose-500">*</span>}
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setMostrarSenha((prev) => !prev)}
-                    className="text-[10px] font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
-                  >
-                    {mostrarSenha ? (
-                      <>
-                        <EyeOff className="h-3 w-3" />
-                        <span>{t("cancel", "Ocultar")}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="h-3 w-3" />
-                        <span>{t("details", "Ver")}</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                <input
-                  id="senha"
-                  type={mostrarSenha ? "text" : "password"}
-                  placeholder={isEditing ? "Deixe em branco para manter" : "Mínimo 6 caracteres"}
-                  value={senha}
-                  onChange={(e) => {
-                    setSenha(e.target.value);
-                    if (errors.senha) {
-                      setErrors((prev) => {
-                        const copy = { ...prev };
-                        delete copy.senha;
-                        return copy;
-                      });
-                    }
-                  }}
-                  className={`w-full rounded-xl border px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5046E5] ${
-                    errors.senha
-                      ? "border-rose-400 bg-rose-50/30"
-                      : "border-slate-200 bg-white"
-                  }`}
-                />
-                {errors.senha && (
-                  <p className="mt-1 text-[11px] font-medium text-rose-600">
-                    {errors.senha}
-                  </p>
-                )}
+            {/* Distinção dos tipos de cadastro */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-indigo-100/60 text-[11px]">
+              <div className="rounded-xl bg-white/90 p-2.5 border border-indigo-100 shadow-2xs">
+                <span className="font-bold text-indigo-950 block text-[11px]">Aluno Operacional</span>
+                <span className="text-slate-500 text-[10px] leading-tight block mt-0.5">Ficha pedagógica, dados pessoais e turmas vinculadas.</span>
               </div>
-
-              <div>
-                <label
-                  htmlFor="confirmarSenha"
-                  className="block text-[11px] font-semibold text-slate-700 mb-1"
-                >
-                  {tModal.confirmPassword} {!isEditing && <span className="text-rose-500">*</span>}
-                </label>
-                <input
-                  id="confirmarSenha"
-                  type={mostrarSenha ? "text" : "password"}
-                  placeholder={isEditing ? "Confirme se for alterar" : "Repita a senha"}
-                  value={confirmarSenha}
-                  onChange={(e) => {
-                    setConfirmarSenha(e.target.value);
-                    if (errors.confirmarSenha) {
-                      setErrors((prev) => {
-                        const copy = { ...prev };
-                        delete copy.confirmarSenha;
-                        return copy;
-                      });
-                    }
-                  }}
-                  className={`w-full rounded-xl border px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5046E5] ${
-                    errors.confirmarSenha
-                      ? "border-rose-400 bg-rose-50/30"
-                      : "border-slate-200 bg-white"
-                  }`}
-                />
-                {errors.confirmarSenha && (
-                  <p className="mt-1 text-[11px] font-medium text-rose-600">
-                    {errors.confirmarSenha}
-                  </p>
-                )}
+              <div className="rounded-xl bg-white/90 p-2.5 border border-indigo-100 shadow-2xs">
+                <span className="font-bold text-indigo-950 block text-[11px]">Conta de Acesso</span>
+                <span className="text-slate-500 text-[10px] leading-tight block mt-0.5">Usuário autenticado com credenciais confidenciais.</span>
+              </div>
+              <div className="rounded-xl bg-white/90 p-2.5 border border-indigo-100 shadow-2xs">
+                <span className="font-bold text-indigo-950 block text-[11px]">Autocadastro</span>
+                <span className="text-slate-500 text-[10px] leading-tight block mt-0.5">Aguardando aprovação interna na fila de Solicitações.</span>
               </div>
             </div>
           </div>

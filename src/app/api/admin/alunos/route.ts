@@ -94,8 +94,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const senhaLimpa = (senha || "").trim();
-    if (!senhaLimpa || senhaLimpa.length < 6) {
+    let senhaLimpa = (senha || "").trim();
+    if (!senhaLimpa) {
+      // Criação administrativa sem que o admin defina ou conheça a senha:
+      // Gera senha temporária criptográfica forte para inicialização no Supabase Auth.
+      // O aluno define sua senha no primeiro acesso/recuperação ou autocadastro.
+      senhaLimpa = `Juno!${crypto.randomUUID()}#9aZ`;
+    } else if (senhaLimpa.length < 6) {
       return NextResponse.json(
         { success: false, error: "A senha de acesso do aluno deve conter no mínimo 6 caracteres." },
         { status: 400 }

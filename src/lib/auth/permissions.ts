@@ -23,6 +23,7 @@ export const PROFESSOR_FORBIDDEN_ROUTES: string[] = [
   "/admin/professores", // Gestão do corpo docente / RH
   "/admin/configuracoes", // Configurações do sistema
   "/admin/conquistas", // Motor de regras de placas e gamificação
+  "/admin/solicitacoes-cadastro", // Homologação de novos autocadastros (restrito a administração)
 ];
 
 /**
