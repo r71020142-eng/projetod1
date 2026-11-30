@@ -211,7 +211,6 @@ export async function PUT(req: NextRequest) {
       id,
       nomeCompleto,
       email,
-      senha,
       telefone,
       objetivoIngles,
       nivel,
@@ -249,37 +248,16 @@ export async function PUT(req: NextRequest) {
     }
 
     const emailLimpo = email ? String(email).toLowerCase().trim() : alunoAtual.email;
-    let authUserId = alunoAtual.perfil_id;
+    const authUserId = alunoAtual.perfil_id;
 
-    // 2. Se foi fornecida nova senha, atualiza no Supabase Auth
-    const senhaLimpa = senha ? String(senha).trim() : "";
-    if (senhaLimpa.length > 0) {
-      if (senhaLimpa.length < 6) {
-        return NextResponse.json(
-          { success: false, error: "A nova senha deve ter pelo menos 6 caracteres." },
-          { status: 400 }
-        );
-      }
-
-      if (authUserId) {
+    // 2. Se o e-mail mudou e o aluno já possui conta de autenticação vinculada, sincroniza
+    if (email && emailLimpo !== alunoAtual.email && authUserId) {
+      try {
         await admin.auth.admin.updateUserById(authUserId, {
-          password: senhaLimpa,
           email: emailLimpo,
         });
-      } else {
-        // Aluno não tinha conta de auth criada anteriormente: cria agora
-        const { data: createdUser, error: authErr } = await admin.auth.admin.createUser({
-          email: emailLimpo,
-          password: senhaLimpa,
-          email_confirm: true,
-          user_metadata: {
-            nome_completo: nomeCompleto || alunoAtual.nome_completo,
-            role: "aluno",
-          },
-        });
-        if (!authErr && createdUser?.user) {
-          authUserId = createdUser.user.id;
-        }
+      } catch (authEmailErr) {
+        console.warn("[API Admin Alunos] Aviso ao atualizar e-mail no Auth:", authEmailErr);
       }
     }
 
