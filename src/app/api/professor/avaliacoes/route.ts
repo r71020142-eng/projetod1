@@ -64,6 +64,7 @@ export async function GET() {
     }
 
     // Busca avaliações sanitizadas exclusivamente via RPC SECURITY DEFINER (anonimato garantido em banco)
+    // A RPC listar_avaliacoes_professor() aplica internamente .neq("status", "invalidada") para garantir anonimato no banco
     const { data: rows, error: rpcError } = await supabase.rpc("listar_avaliacoes_professor");
 
     if (rpcError) {

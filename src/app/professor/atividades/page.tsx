@@ -211,8 +211,14 @@ export default function ProfessorAtividadesPage() {
       const supabase = getBrowserSupabaseClient();
       if (!supabase) throw new Error("Cliente Supabase indisponível");
 
-      const profId = identity?.professorId || "prof-001";
-      const profNome = identity?.nomeCompleto || "Professor";
+      if (!identity?.professorId) {
+        setModalAtivError("Identificação do professor não encontrada. Faça login novamente.");
+        setSavingAtividade(false);
+        return;
+      }
+
+      const profId = identity.professorId;
+      const profNome = identity.nomeCompleto || "Professor";
 
       // Calcula pontuação total das questões
       const notaMax = formQuestoes.reduce((acc, curr) => acc + (Number(curr.pontos) || 1), 0);
