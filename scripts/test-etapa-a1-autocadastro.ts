@@ -22,6 +22,10 @@ if (!secretKey) {
   process.exit(1);
 }
 
+if (!globalThis.WebSocket) {
+  (globalThis as unknown as { WebSocket: unknown }).WebSocket = class {};
+}
+
 const supabaseAdmin = createClient(supabaseUrl, secretKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
