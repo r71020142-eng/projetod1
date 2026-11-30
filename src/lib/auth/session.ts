@@ -57,7 +57,7 @@ export function formatRoleLabel(role: UserRole): string {
  * - Nunca mistura dados reais com identidades fictícias.
  */
 export async function getServerIdentity(
-  variant: "admin" | "aluno" = "admin"
+  variant: "admin" | "aluno" | "professor" = "admin"
 ): Promise<UserIdentity | null> {
   let env;
   try {
@@ -81,6 +81,20 @@ export async function getServerIdentity(
         isRealAuth: false,
         alunoId: null,
         professorId: null,
+      };
+    } else if (variant === "professor") {
+      return {
+        id: "prof-001",
+        email: "professor@escolapaulo.com.br",
+        nomeCompleto: "Professor Demonstrativo",
+        role: "professor",
+        roleLabel: "Professor",
+        status: "ativo",
+        avatarUrl: null,
+        initials: "PD",
+        isRealAuth: false,
+        alunoId: null,
+        professorId: "prof-001",
       };
     } else {
       return {

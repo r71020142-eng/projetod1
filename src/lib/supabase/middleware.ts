@@ -122,9 +122,11 @@ export async function updateSession(request: NextRequest) {
     return response;
   }
 
-  // Checagem de rotas protegidas (/aluno/** e /admin/**)
+  // Checagem de rotas protegidas (/aluno/**, /admin/** e /professor/**)
   const isProtectedRoute =
-    pathname.startsWith("/aluno") || pathname.startsWith("/admin");
+    pathname.startsWith("/aluno") ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/professor");
 
   if (isProtectedRoute) {
     // Caso 1: Usuário não autenticado

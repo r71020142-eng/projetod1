@@ -7,23 +7,20 @@ export type UserRole = "admin" | "professor" | "aluno";
 export type ProfileStatus = "ativo" | "inativo" | "bloqueado";
 
 export const PROFESSOR_PERMITTED_ROUTES: string[] = [
-  "/admin/alunos",
-  "/admin/turmas",
-  "/admin/agenda",
-  "/admin/materiais",
-  "/admin/avaliacoes",
-  "/admin/exercicios",
-  "/admin/self-presentation",
-  "/admin/flashcards",
-  "/admin/comunidade",
+  "/professor",
+  "/professor/agenda",
+  "/professor/turmas",
+  "/professor/alunos",
+  "/professor/materiais",
+  "/professor/atividades",
+  "/professor/avaliacoes",
+  "/professor/self-presentation",
+  "/professor/perfil",
 ];
 
 export const PROFESSOR_FORBIDDEN_ROUTES: string[] = [
-  "/admin", // Dashboard executivo geral (restrito a administração)
-  "/admin/professores", // Gestão do corpo docente / RH
-  "/admin/configuracoes", // Configurações do sistema
-  "/admin/conquistas", // Motor de regras de placas e gamificação
-  "/admin/solicitacoes-cadastro", // Homologação de novos autocadastros (restrito a administração)
+  "/admin",
+  "/aluno",
 ];
 
 /**
@@ -53,7 +50,7 @@ export function getDefaultDashboardForRole(role: UserRole): string {
     case "aluno":
       return "/aluno";
     case "professor":
-      return "/admin/agenda";
+      return "/professor";
     case "admin":
       return "/admin";
     default:
@@ -70,44 +67,32 @@ export function isRouteAllowedForRole(pathname: string, role: UserRole): boolean
     if (pathname.startsWith("/admin")) {
       return true;
     }
-    // Administrador não deve impersonar discente silenciosamente
-    if (pathname.startsWith("/aluno")) {
+    // Administrador não deve acessar rotas exclusivas de professor ou aluno
+    if (pathname.startsWith("/aluno") || pathname.startsWith("/professor")) {
       return false;
     }
     return false;
   }
 
   if (role === "professor") {
-    // Professor nunca acessa o portal discente
-    if (pathname.startsWith("/aluno")) {
+    // Professor nunca acessa o portal discente nem administrativo
+    if (pathname.startsWith("/aluno") || pathname.startsWith("/admin")) {
       return false;
     }
 
-    // Dashboard executivo /admin é proibido para professores
-    if (pathname === "/admin" || pathname === "/admin/") {
-      return false;
-    }
-
-    // Rotas expressamente proibidas na matriz
-    if (
-      PROFESSOR_FORBIDDEN_ROUTES.some(
-        (forbidden) =>
-          forbidden !== "/admin" &&
-          (pathname === forbidden || pathname.startsWith(forbidden + "/"))
+    // Portal do Professor
+    return (
+      pathname === "/professor" ||
+      pathname.startsWith("/professor/") ||
+      PROFESSOR_PERMITTED_ROUTES.some(
+        (allowed) => pathname === allowed || pathname.startsWith(allowed + "/")
       )
-    ) {
-      return false;
-    }
-
-    // Rotas permitidas da matriz
-    return PROFESSOR_PERMITTED_ROUTES.some(
-      (allowed) => pathname === allowed || pathname.startsWith(allowed + "/")
     );
   }
 
   if (role === "aluno") {
-    // Aluno nunca acessa rotas administrativas
-    if (pathname.startsWith("/admin")) {
+    // Aluno nunca acessa rotas administrativas nem portal do professor
+    if (pathname.startsWith("/admin") || pathname.startsWith("/professor")) {
       return false;
     }
     return pathname === "/aluno" || pathname.startsWith("/aluno/");

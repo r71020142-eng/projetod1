@@ -306,6 +306,9 @@ export interface Aula {
   presencas: Record<string, RegistroPresencaItem>; // chave: alunoId
   chamada?: Array<{ alunoId: string; presenca?: StatusPresenca; statusPresenca?: StatusPresenca; status?: StatusPresenca }>;
   avaliacoes?: Record<string, AvaliacaoAula>; // chave: alunoId
+  conflitoConfirmado?: boolean;
+  conflitoConfirmadoPor?: string;
+  conflitoConfirmadoEm?: string;
   dataCadastro: string; // ISO
 }
 

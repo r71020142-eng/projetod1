@@ -28,11 +28,10 @@ export default async function AdminLayout({
     redirect(`/acesso-negado?motivo=${identity.status}`);
   }
 
-  // Validação estrita de autorização (apenas admin ou professor têm acesso ao ecossistema /admin)
+  // Validação estrita de autorização (apenas admin tem acesso ao ecossistema /admin; professores têm portal próprio em /professor)
   if (
     identity.isRealAuth &&
-    identity.role !== "admin" &&
-    identity.role !== "professor"
+    identity.role !== "admin"
   ) {
     redirect("/acesso-negado?motivo=permissao_insuficiente");
   }

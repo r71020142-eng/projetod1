@@ -60,3 +60,5 @@ export function createClient() {
 
   return browserClientInstance;
 }
+
+export const getBrowserSupabaseClient = createClient;
