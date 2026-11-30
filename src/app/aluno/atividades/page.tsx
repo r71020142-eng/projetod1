@@ -1,349 +1,557 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import {
-  CheckSquare,
   BookOpen,
+  Search,
+  Headphones,
+  CheckCircle2,
   Clock,
-  ChevronRight,
-  Info,
-  AlertCircle,
+  ArrowRight,
   Sparkles,
+  History,
+  AlertTriangle,
+  PlayCircle,
+  Users,
+  User,
+  RotateCcw,
 } from "lucide-react";
 import {
-  Atividade,
-  Entrega,
-  ConteudoDiario,
-  Turma,
-} from "@/types";
-import { atividadeRepository } from "@/data/atividadeRepository";
-import { entregaRepository } from "@/data/entregaRepository";
-import { conteudoDiarioRepository } from "@/data/conteudoDiarioRepository";
-import { turmaRepository } from "@/data/turmaRepository";
-import {
-  TipoAtividadeBadge,
-  StatusEntregaBadge,
-} from "@/components/common/MaterialBadges";
-import { EntregaAtividadeModal } from "@/components/aluno/EntregaAtividadeModal";
-import { useAlunoIdentity } from "@/app/aluno/AlunoLayoutClient";
+  atividadeInterativaRepository,
+  AtividadeAlunoResumo,
+} from "@/data/atividadeInterativaRepository";
 
-const DEMO_ALUNO_ID = "alu-001";
+const NIVEIS_CEFR = ["Todos", "A1", "A2", "B1", "B2", "C1", "C2"] as const;
 
-export default function AlunoAtividadesPage() {
-  const identity = useAlunoIdentity();
-  const alunoId = identity?.isRealAuth ? (identity.alunoId || "") : (identity?.alunoId || DEMO_ALUNO_ID);
+const CATEGORIAS_PADRAO = [
+  "Todas",
+  "Cotidiano",
+  "Viagens",
+  "Negócios",
+  "Conversação",
+  "Vocabulário",
+  "Compreensão de texto",
+  "Compreensão auditiva",
+  "Pronúncia",
+  "Cultura",
+  "Preparação profissional",
+] as const;
 
-  const [atividades, setAtividades] = useState<Atividade[]>([]);
-  const [entregaMap, setEntregaMap] = useState<Map<string, Entrega>>(new Map());
-  const [praticaHoje, setPraticaHoje] = useState<ConteudoDiario | null>(null);
+export default function AlunoAtividadesBibliotecaPage() {
+  const [atividades, setAtividades] = useState<AtividadeAlunoResumo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filter state
-  const [filtroStatus, setFiltroStatus] = useState<"todas" | "pendentes" | "concluidas">("todas");
+  // Filtros
+  const [busca, setBusca] = useState("");
+  const [filtroNivel, setFiltroNivel] = useState<string>("Todos");
+  const [filtroCategoria, setFiltroCategoria] = useState<string>("Todas");
+  const [filtroSituacao, setFiltroSituacao] = useState<"todas" | "pendentes" | "concluidas">("todas");
+  const [abaDestino, setAbaDestino] = useState<"todas" | "recomendadas" | "turma" | "individuais">("todas");
 
-  // Submission Modal state
-  const [modalEntregaOpen, setModalEntregaOpen] = useState(false);
-  const [atividadeSelecionada, setAtividadeSelecionada] = useState<Atividade | null>(null);
-
-  const carregarDados = useCallback(async (mounted = true) => {
+  const carregarDados = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const turmas = await turmaRepository.listarPorAluno(alunoId);
-      const turmaIds = turmas.map((t: Turma) => t.id);
-
-      const [todasAtividades, todasEntregas, diario] = await Promise.all([
-        atividadeRepository.listarParaAluno(alunoId, turmaIds),
-        entregaRepository.listar({ alunoId }),
-        conteudoDiarioRepository.obterPraticaDeHoje(alunoId, turmaIds),
-      ]);
-
-      if (!mounted) return;
-
-      const mapEntregas = new Map<string, Entrega>();
-      todasEntregas.forEach((e: Entrega) => mapEntregas.set(e.atividadeId, e));
-
-      setAtividades(todasAtividades);
-      setEntregaMap(mapEntregas);
-      setPraticaHoje(diario);
+      const data = await atividadeInterativaRepository.listarParaAluno();
+      setAtividades(data);
     } catch (err: unknown) {
-      if (mounted) {
-        console.error("Erro ao carregar atividades do aluno:", err);
-        setError((err as Error)?.message || "Não foi possível carregar as atividades práticas.");
-      }
+      console.error("Erro ao carregar atividades:", err);
+      setError("Não foi possível carregar as atividades. Tente novamente.");
     } finally {
-      if (mounted) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
-  }, [alunoId]);
+  }, []);
 
   useEffect(() => {
-    let isMounted = true;
-    carregarDados(isMounted);
-
-    const handleStorage = () => {
-      if (isMounted) carregarDados(isMounted);
-    };
-    window.addEventListener("mtd_storage_updated", handleStorage);
-
-    return () => {
-      isMounted = false;
-      window.removeEventListener("mtd_storage_updated", handleStorage);
-    };
+    carregarDados();
   }, [carregarDados]);
 
-  const abrirModalEntrega = (atv: Atividade) => {
-    setAtividadeSelecionada(atv);
-    setModalEntregaOpen(true);
-  };
+  // Identifica se há alguma tentativa ativa em andamento para destaque imediato
+  const tentativaEmAndamento = useMemo(() => {
+    return atividades.find((a) => a.statusAluno === "em_andamento" && a.tentativaAtivaId);
+  }, [atividades]);
 
-  const atividadesFiltradas = atividades.filter((atv) => {
-    const ent = entregaMap.get(atv.id);
-    const isConcluida =
-      ent?.status === "entregue" ||
-      ent?.status === "atrasada" ||
-      ent?.status === "corrigida";
+  // Atividade recomendada pedagógica (primeira pendente do nível mais próximo ou destacada)
+  const atividadeRecomendada = useMemo(() => {
+    const pendentes = atividades.filter((a) => a.statusAluno === "pendente");
+    return pendentes[0] || atividades[0] || null;
+  }, [atividades]);
 
-    if (filtroStatus === "pendentes") {
-      return !isConcluida || ent?.status === "reenviar";
-    }
-    if (filtroStatus === "concluidas") {
-      return isConcluida;
-    }
-    return true;
-  });
+  // Estatísticas gerais para o resumo
+  const metricas = useMemo(() => {
+    const total = atividades.length;
+    const concluidas = atividades.filter((a) => a.statusAluno === "concluida").length;
+    const pendentes = atividades.filter((a) => a.statusAluno !== "concluida").length;
+    const somaNotas = atividades
+      .filter((a) => a.statusAluno === "concluida")
+      .reduce((acc, curr) => acc + curr.melhorNota, 0);
+    const media = concluidas > 0 ? (somaNotas / concluidas).toFixed(1) : "—";
 
-  const totalPendentes = atividades.filter((atv) => {
-    const ent = entregaMap.get(atv.id);
-    return !ent || ent.status === "nao_iniciada" || ent.status === "em_andamento" || ent.status === "reenviar";
-  }).length;
+    return { total, concluidas, pendentes, media };
+  }, [atividades]);
 
-  const totalConcluidas = atividades.filter((atv) => {
-    const ent = entregaMap.get(atv.id);
-    return ent && (ent.status === "entregue" || ent.status === "atrasada" || ent.status === "corrigida");
-  }).length;
+  // Filtragem da lista
+  const atividadesFiltradas = useMemo(() => {
+    return atividades.filter((atv) => {
+      // 1. Busca por título ou tema
+      if (busca.trim()) {
+        const termo = busca.toLowerCase();
+        const matchTitulo = atv.titulo.toLowerCase().includes(termo);
+        const matchDesc = atv.descricao.toLowerCase().includes(termo);
+        const matchCat = atv.categoria.toLowerCase().includes(termo);
+        if (!matchTitulo && !matchDesc && !matchCat) return false;
+      }
+
+      // 2. Filtro por nível
+      if (filtroNivel !== "Todos" && atv.nivel !== filtroNivel) {
+        return false;
+      }
+
+      // 3. Filtro por categoria
+      if (filtroCategoria !== "Todas" && atv.categoria.toLowerCase() !== filtroCategoria.toLowerCase()) {
+        return false;
+      }
+
+      // 4. Filtro por situação
+      if (filtroSituacao === "pendentes" && atv.statusAluno === "concluida") {
+        return false;
+      }
+      if (filtroSituacao === "concluidas" && atv.statusAluno !== "concluida") {
+        return false;
+      }
+
+      // 5. Aba de destino
+      if (abaDestino === "recomendadas") {
+        return atv.id === atividadeRecomendada?.id;
+      }
+      if (abaDestino === "turma" && atv.destinoTipo !== "turma") {
+        return false;
+      }
+      if (abaDestino === "individuais" && atv.destinoTipo !== "aluno") {
+        return false;
+      }
+
+      return true;
+    });
+  }, [atividades, busca, filtroNivel, filtroCategoria, filtroSituacao, abaDestino, atividadeRecomendada]);
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200 max-w-5xl">
-      {/* Top Section Nav Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-px">
-        <Link
-          href="/aluno/atividades"
-          className="flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-purple-600 text-purple-700 whitespace-nowrap"
-        >
-          <CheckSquare className="h-4 w-4" />
-          <span>Atividades Práticas ({atividades.length})</span>
-        </Link>
-        <Link
-          href="/aluno/materiais"
-          className="flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition-colors"
-        >
-          <BookOpen className="h-4 w-4" />
-          <span>Biblioteca de Materiais</span>
-        </Link>
-        <Link
-          href="/aluno/exercicios"
-          className="flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-purple-700 hover:text-purple-900 bg-purple-50/70 rounded-t-lg whitespace-nowrap transition-colors"
-        >
-          <Sparkles className="h-4 w-4 text-purple-600" />
-          <span>Exercícios Interativos</span>
-        </Link>
-      </div>
+    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-in fade-in duration-200">
+      {/* Link de acessibilidade: pular para o conteúdo principal */}
+      <a
+        href="#conteudo-atividades"
+        className="sr-only focus:not-sr-only focus:absolute focus:p-4 focus:bg-primary focus:text-primary-foreground focus:z-50 focus:rounded-md focus:shadow-lg"
+      >
+        Pular para o conteúdo principal
+      </a>
 
-      {/* Banner de Exercícios Interativos */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-purple-900 to-indigo-900 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-500/30 border border-purple-400/40 text-purple-200 flex items-center gap-1">
-              <Sparkles className="h-3 w-3 text-amber-300" /> Nova Experiência Pedagógica
-            </span>
+      {/* Cabeçalho da Biblioteca */}
+      <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="p-1.5 bg-primary/10 text-primary rounded-md">
+                <BookOpen className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                Biblioteca de Atividades Interativas
+              </h1>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Pratique compreensão textual, escuta, gramática e vocabulário contextual com correção imediata.
+            </p>
           </div>
-          <h2 className="text-base sm:text-lg font-bold tracking-tight">
-            Pratique com Exercícios Interativos Lingua.com
-          </h2>
-          <p className="text-xs sm:text-sm text-purple-200 font-normal">
-            Treine interpretação de texto com áudio de narração e questionários de múltipla escolha com 4 alternativas e correção imediata.
-          </p>
-        </div>
-        <Link
-          href="/aluno/exercicios"
-          className="px-4 py-2.5 rounded-xl bg-white text-purple-900 hover:bg-purple-50 font-bold text-xs sm:text-sm shrink-0 flex items-center justify-center gap-2 shadow-sm transition-transform active:scale-95"
-        >
-          Explorar Exercícios <ChevronRight className="h-4 w-4" />
-        </Link>
-      </div>
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900 leading-tight">
-            Minhas Atividades Práticas
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Realize suas entregas práticas, exercite o inglês e receba o feedback detalhado do seu professor
-          </p>
-        </div>
-
-        {/* Filter Sub-tabs */}
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold shrink-0">
-          <button
-            type="button"
-            onClick={() => setFiltroStatus("todas")}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
-              filtroStatus === "todas"
-                ? "bg-white text-slate-900 shadow-2xs font-bold"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Todas ({atividades.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFiltroStatus("pendentes")}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
-              filtroStatus === "pendentes"
-                ? "bg-white text-purple-700 shadow-2xs font-bold"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Pendentes ({totalPendentes})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFiltroStatus("concluidas")}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
-              filtroStatus === "concluidas"
-                ? "bg-white text-emerald-700 shadow-2xs font-bold"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Concluídas ({totalConcluidas})
-          </button>
-        </div>
-      </div>
-
-      {/* Alerta de Erro com Retry */}
-      {error && (
-        <div className="flex items-center justify-between p-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl text-xs">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button
-            onClick={() => carregarDados()}
-            className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-semibold transition"
-          >
-            Tentar novamente
-          </button>
-        </div>
-      )}
-
-      {/* Compact Prática de Hoje Pill */}
-      {praticaHoje && (
-        <div className="p-3.5 rounded-2xl bg-gradient-to-r from-purple-50/80 to-indigo-50/50 border border-purple-100/80 text-xs text-purple-950 flex items-center justify-between gap-3 shadow-2xs">
           <div className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0">
-              <BookOpen className="h-4 w-4" />
-            </div>
+            <Link
+              href="/aluno/atividades/historico"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border border-border rounded-lg bg-card hover:bg-muted transition-colors text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 min-h-[44px]"
+            >
+              <History className="w-4 h-4 text-primary" aria-hidden="true" />
+              Histórico de Tentativas
+            </Link>
+          </div>
+        </div>
+
+        {/* Alerta Pedagógico Obrigatório sobre Níveis CEFR */}
+        <div
+          role="note"
+          className="mt-4 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200"
+        >
+          <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>
+            <strong>Aviso Pedagógico:</strong> Os níveis apresentados são referências pedagógicas operacionais e não representam certificação CEFR oficial.
+          </span>
+        </div>
+
+        {/* Barra de Métricas Rápidas */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 pt-4 border-t border-border/60">
+          <div className="p-3 bg-muted/40 rounded-lg">
+            <span className="text-xs text-muted-foreground block">Total de Atividades</span>
+            <span className="text-xl font-bold text-foreground">{metricas.total}</span>
+          </div>
+          <div className="p-3 bg-muted/40 rounded-lg">
+            <span className="text-xs text-muted-foreground block">Pendentes</span>
+            <span className="text-xl font-bold text-amber-600 dark:text-amber-400">{metricas.pendentes}</span>
+          </div>
+          <div className="p-3 bg-muted/40 rounded-lg">
+            <span className="text-xs text-muted-foreground block">Concluídas</span>
+            <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{metricas.concluidas}</span>
+          </div>
+          <div className="p-3 bg-muted/40 rounded-lg">
+            <span className="text-xs text-muted-foreground block">Média de Desempenho</span>
+            <span className="text-xl font-bold text-primary">{metricas.media}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Banner de Continuação de Tentativa em Andamento */}
+      {tentativaEmAndamento && (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="bg-primary/10 border-2 border-primary/40 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm"
+        >
+          <div className="flex items-center gap-3">
+            <span className="p-2 bg-primary text-primary-foreground rounded-full animate-pulse">
+              <RotateCcw className="w-5 h-5" aria-hidden="true" />
+            </span>
             <div>
-              <p className="font-bold text-purple-950">
-                Prática de Hoje • {praticaHoje.titulo}
-              </p>
-              <p className="text-[11px] text-purple-800 line-clamp-1 mt-0.5">
-                {praticaHoje.texto}
+              <span className="text-xs uppercase tracking-wider font-semibold text-primary block">
+                Tentativa em Andamento
+              </span>
+              <h3 className="text-base font-bold text-foreground">
+                {tentativaEmAndamento.titulo}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Você tem respostas salvas. Clique para continuar de onde parou.
               </p>
             </div>
           </div>
+          <Link
+            href={`/aluno/atividades/${tentativaEmAndamento.id}/realizar`}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground font-semibold rounded-lg hover:bg-primary/90 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 min-h-[44px] shrink-0 w-full sm:w-auto"
+          >
+            Continuar Atividade
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
         </div>
       )}
 
-      {/* Activities Grid */}
-      {loading ? (
-        <div className="p-12 text-center text-slate-400 text-sm">Carregando atividades...</div>
-      ) : atividadesFiltradas.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl bg-white border border-dashed border-slate-200 text-slate-500">
-          <Info className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-          <p className="text-sm font-semibold">Nenhuma atividade nesta categoria</p>
-          <p className="text-xs text-slate-400 mt-1">Você está em dia com suas tarefas do Método Paulo!</p>
+      {/* Abas e Filtros */}
+      <div id="conteudo-atividades" className="space-y-4">
+        {/* Abas Superiores de Destino */}
+        <div className="flex border-b border-border gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filtro de Destino">
+          <button
+            role="tab"
+            aria-selected={abaDestino === "todas"}
+            onClick={() => setAbaDestino("todas")}
+            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap min-h-[44px] ${
+              abaDestino === "todas"
+                ? "border-primary text-primary font-bold"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Todas as Atividades ({atividades.length})
+          </button>
+          <button
+            role="tab"
+            aria-selected={abaDestino === "recomendadas"}
+            onClick={() => setAbaDestino("recomendadas")}
+            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap min-h-[44px] flex items-center gap-1.5 ${
+              abaDestino === "recomendadas"
+                ? "border-primary text-primary font-bold"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Sparkles className="w-4 h-4 text-amber-500" aria-hidden="true" />
+            Recomendadas para Você
+          </button>
+          <button
+            role="tab"
+            aria-selected={abaDestino === "turma"}
+            onClick={() => setAbaDestino("turma")}
+            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap min-h-[44px] flex items-center gap-1.5 ${
+              abaDestino === "turma"
+                ? "border-primary text-primary font-bold"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Users className="w-4 h-4" aria-hidden="true" />
+            Da Minha Turma
+          </button>
+          <button
+            role="tab"
+            aria-selected={abaDestino === "individuais"}
+            onClick={() => setAbaDestino("individuais")}
+            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap min-h-[44px] flex items-center gap-1.5 ${
+              abaDestino === "individuais"
+                ? "border-primary text-primary font-bold"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <User className="w-4 h-4" aria-hidden="true" />
+            Atribuídas a Mim
+          </button>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {atividadesFiltradas.map((atv) => {
-            const ent = entregaMap.get(atv.id);
-            const isConcluida =
-              ent?.status === "entregue" ||
-              ent?.status === "atrasada" ||
-              ent?.status === "corrigida";
 
-            return (
-              <div
-                key={atv.id}
-                className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4 hover:border-slate-300 transition-all"
+        {/* Controles de Busca e Filtros Secundários */}
+        <div className="bg-card border border-border rounded-xl p-4 shadow-sm space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            {/* Campo de Busca */}
+            <div className="md:col-span-5 relative">
+              <label htmlFor="busca-atividades" className="sr-only">
+                Buscar por título, tema ou palavra-chave
+              </label>
+              <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-muted-foreground" aria-hidden="true" />
+              <input
+                id="busca-atividades"
+                type="text"
+                placeholder="Buscar por título, tema ou palavra-chave..."
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 text-sm bg-background border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary min-h-[44px]"
+              />
+            </div>
+
+            {/* Filtro de Nível */}
+            <div className="md:col-span-2">
+              <label htmlFor="select-nivel" className="sr-only">
+                Filtrar por Nível
+              </label>
+              <select
+                id="select-nivel"
+                value={filtroNivel}
+                onChange={(e) => setFiltroNivel(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-background border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary min-h-[44px]"
               >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <TipoAtividadeBadge tipo={atv.tipo} />
-                    <StatusEntregaBadge status={ent ? ent.status : "nao_iniciada"} />
-                  </div>
+                {NIVEIS_CEFR.map((n) => (
+                  <option key={n} value={n}>
+                    {n === "Todos" ? "Todos os Níveis" : `Nível ${n}`}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                  <h3 className="text-base font-bold text-slate-900 leading-snug">
-                    {atv.titulo}
-                  </h3>
+            {/* Filtro de Categoria */}
+            <div className="md:col-span-3">
+              <label htmlFor="select-categoria" className="sr-only">
+                Filtrar por Categoria
+              </label>
+              <select
+                id="select-categoria"
+                value={filtroCategoria}
+                onChange={(e) => setFiltroCategoria(e.target.value)}
+                className="w-full px-3 py-2 text-sm bg-background border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary min-h-[44px]"
+              >
+                {CATEGORIAS_PADRAO.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat === "Todas" ? "Todas as Categorias" : cat}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                  <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
-                    {atv.instrucoes}
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                  <div className="text-slate-500 font-medium">
-                    {atv.prazoEntrega ? (
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-purple-600" />
-                        Até {new Date(atv.prazoEntrega).toLocaleDateString("pt-BR")}
-                      </span>
-                    ) : (
-                      <span>Sem prazo fixo</span>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => abrirModalEntrega(atv)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 shadow-2xs transition-all"
-                  >
-                    <span>
-                      {ent?.status === "corrigida"
-                        ? "Ver Correção"
-                        : ent?.status === "reenviar"
-                        ? "Reenviar"
-                        : isConcluida
-                        ? "Ver Envio"
-                        : "Realizar Atividade"}
-                    </span>
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+            {/* Filtro de Situação */}
+            <div className="md:col-span-2">
+              <label htmlFor="select-situacao" className="sr-only">
+                Situação
+              </label>
+              <select
+                id="select-situacao"
+                value={filtroSituacao}
+                onChange={(e) => setFiltroSituacao(e.target.value as "todas" | "pendentes" | "concluidas")}
+                className="w-full px-3 py-2 text-sm bg-background border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary min-h-[44px]"
+              >
+                <option value="todas">Todas Situações</option>
+                <option value="pendentes">Pendentes</option>
+                <option value="concluidas">Concluídas</option>
+              </select>
+            </div>
+          </div>
         </div>
-      )}
 
-      {/* Student Submission Modal */}
-      <EntregaAtividadeModal
-        isOpen={modalEntregaOpen}
-        atividade={atividadeSelecionada}
-        alunoId={alunoId}
-        onClose={() => {
-          setModalEntregaOpen(false);
-          setAtividadeSelecionada(null);
-        }}
-        onSuccess={() => carregarDados()}
-      />
+        {/* Lista de Atividades */}
+        {loading ? (
+          <div className="p-12 text-center text-muted-foreground bg-card border border-border rounded-xl">
+            <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <p className="text-sm">Carregando atividades da biblioteca...</p>
+          </div>
+        ) : error ? (
+          <div role="alert" className="p-8 text-center bg-destructive/10 border border-destructive/20 rounded-xl text-destructive">
+            <p className="font-semibold mb-2">{error}</p>
+            <button
+              onClick={carregarDados}
+              className="px-4 py-2 bg-destructive text-destructive-foreground rounded-lg text-sm font-medium hover:bg-destructive/90 min-h-[44px]"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        ) : atividadesFiltradas.length === 0 ? (
+          <div className="p-12 text-center bg-card border border-border rounded-xl text-muted-foreground space-y-3">
+            <BookOpen className="w-10 h-10 mx-auto text-muted-foreground/50" aria-hidden="true" />
+            <h3 className="text-base font-semibold text-foreground">Nenhuma atividade encontrada</h3>
+            <p className="text-sm max-w-md mx-auto">
+              Nenhuma atividade corresponde aos filtros selecionados. Tente ajustar os termos de busca ou filtros.
+            </p>
+            <button
+              onClick={() => {
+                setBusca("");
+                setFiltroNivel("Todos");
+                setFiltroCategoria("Todas");
+                setFiltroSituacao("todas");
+                setAbaDestino("todas");
+              }}
+              className="px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted min-h-[44px]"
+            >
+              Limpar todos os filtros
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" aria-live="polite">
+            {atividadesFiltradas.map((atv) => {
+              const isConcluida = atv.statusAluno === "concluida";
+              const isEmAndamento = atv.statusAluno === "em_andamento";
+
+              return (
+                <div
+                  key={atv.id}
+                  className="bg-card border border-border rounded-xl overflow-hidden hover:border-primary/50 transition-all flex flex-col justify-between shadow-sm group"
+                >
+                  <div className="p-5 space-y-3">
+                    {/* Linha superior: Nível, Categoria e Destino */}
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-2.5 py-0.5 text-xs font-bold rounded-md bg-primary/10 text-primary border border-primary/20">
+                          {atv.nivel}
+                        </span>
+                        <span className="px-2 py-0.5 text-xs rounded-md bg-muted text-muted-foreground font-medium">
+                          {atv.categoria}
+                        </span>
+                      </div>
+
+                      {atv.destinoTipo === "turma" && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full font-medium">
+                          <Users className="w-3 h-3" aria-hidden="true" />
+                          Turma
+                        </span>
+                      )}
+                      {atv.destinoTipo === "aluno" && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full font-medium">
+                          <User className="w-3 h-3" aria-hidden="true" />
+                          Individual
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Título e Descrição */}
+                    <div>
+                      <h3 className="font-bold text-base text-foreground group-hover:text-primary transition-colors line-clamp-2">
+                        {atv.titulo}
+                      </h3>
+                      {atv.descricao && (
+                        <p className="text-xs text-muted-foreground line-clamp-2 mt-1">
+                          {atv.descricao}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Metadados: Duração, Áudio, Questões */}
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground pt-1">
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                        ~{atv.tempoEstimadoMinutos || 15} min
+                      </span>
+                      {atv.audioUrl ? (
+                        <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                          <Headphones className="w-3.5 h-3.5" aria-hidden="true" />
+                          Com Áudio
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground/70">
+                          Sem Áudio
+                        </span>
+                      )}
+                      <span>
+                        {atv.questoes?.length || 0} questões
+                      </span>
+                    </div>
+
+                    {/* Situação do Aluno */}
+                    <div className="pt-2 border-t border-border/40 flex items-center justify-between text-xs">
+                      {isConcluida ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                          Melhor Nota: {atv.melhorNota.toFixed(1)} / 10
+                        </span>
+                      ) : isEmAndamento ? (
+                        <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
+                          <RotateCcw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                          Em andamento
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">
+                          Não iniciada
+                        </span>
+                      )}
+
+                      <span className="text-muted-foreground">
+                        Tentativas: {atv.tentativasRealizadas}/{atv.limiteTentativas + atv.tentativasExtras}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Ação do Card */}
+                  <div className="p-4 bg-muted/20 border-t border-border flex items-center justify-between">
+                    <Link
+                      href={`/aluno/atividades/${atv.id}`}
+                      className="text-xs font-semibold text-primary hover:underline focus:outline-none focus:ring-1 focus:ring-primary rounded p-1"
+                    >
+                      Ver detalhes
+                    </Link>
+
+                    <Link
+                      href={
+                        isEmAndamento
+                          ? `/aluno/atividades/${atv.id}/realizar`
+                          : atv.tentativasRestantes > 0
+                          ? `/aluno/atividades/${atv.id}`
+                          : `/aluno/atividades/${atv.id}`
+                      }
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors min-h-[44px] ${
+                        isEmAndamento
+                          ? "bg-amber-600 hover:bg-amber-700 text-white"
+                          : isConcluida
+                          ? "bg-muted text-foreground hover:bg-muted/80"
+                          : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                      }`}
+                    >
+                      {isEmAndamento ? (
+                        <>
+                          Continuar
+                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </>
+                      ) : isConcluida ? (
+                        <>
+                          Revisar
+                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </>
+                      ) : (
+                        <>
+                          Praticar
+                          <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        </>
+                      )}
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

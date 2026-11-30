@@ -6,12 +6,14 @@ import { TodayPlanCard } from "@/components/aluno/dashboard/TodayPlanCard";
 import { MobileNextActionCard } from "@/components/aluno/dashboard/MobileNextActionCard";
 import { CompactProgressCard } from "@/components/aluno/dashboard/CompactProgressCard";
 import { CompactAvaliacaoPendenteCard } from "@/components/aluno/dashboard/CompactAvaliacaoPendenteCard";
+import { CompactPraticaRecomendadaCard } from "@/components/aluno/dashboard/CompactPraticaRecomendadaCard";
 import {
   DashboardContextNotification,
   ContextNotificationData,
 } from "@/components/aluno/dashboard/DashboardContextNotification";
 import { calcularPlanoDiario, ContextoPlanoDiario } from "@/data/planoDiarioMotor";
 import { getServerIdentity } from "@/lib/auth/session";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export default async function AlunoDashboardPage() {
   const identity = await getServerIdentity("aluno");
@@ -25,6 +27,32 @@ export default async function AlunoDashboardPage() {
   ]);
 
   const conquistaDestaque = conquistasAluno[0];
+
+  // Busca prática recomendada e pendências da biblioteca interativa
+  let atividadeRecomendada = null;
+  let totalPraticasPendentes = 0;
+  try {
+    const supabase = await createServerSupabaseClient();
+    if (supabase) {
+      const { data: ativs } = await supabase.rpc("listar_atividades_aluno");
+      if (ativs && ativs.length > 0) {
+        const pendentes = ativs.filter((a: { status_aluno?: string }) => a.status_aluno !== "concluida");
+        totalPraticasPendentes = pendentes.length;
+        const recomendada = pendentes[0] || ativs[0];
+        if (recomendada) {
+          atividadeRecomendada = {
+            id: recomendada.id,
+            titulo: recomendada.titulo,
+            nivel: recomendada.nivel,
+            categoria: recomendada.categoria,
+            tempoEstimadoMinutos: recomendada.tempo_estimado_minutos || 15,
+          };
+        }
+      }
+    }
+  } catch {
+    // fallback seguro se não autenticado
+  }
 
   // Self presentation pendente (apenas se realmente pendente de envio ou reenvio)
   const selfPendente =
@@ -127,6 +155,13 @@ export default async function AlunoDashboardPage() {
 
       {/* 2.1. Card Pós-Aula: Como foi sua aula? (Pendente de avaliação) */}
       <CompactAvaliacaoPendenteCard alunoId={targetAlunoId} />
+
+      {/* 2.2. Card Prática Recomendada da Biblioteca Interativa */}
+      <CompactPraticaRecomendadaCard
+        atividade={atividadeRecomendada}
+        totalPendentes={totalPraticasPendentes}
+        sequenciaDias={data.flashcardsResumo?.sequenciaDias || 1}
+      />
 
       {/* 3. Linha Principal: Próxima Aula (~65%) e Para Hoje (~35%) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
