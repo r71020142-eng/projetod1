@@ -276,11 +276,24 @@ export interface RegistroPresencaItem {
 
 export type TipoAula = "regular" | "reposicao";
 
+export type StatusAvaliacaoAula = "pendente_analise" | "analisada" | "requer_atencao" | "invalidada";
+
 export interface AvaliacaoAula {
   id: string;
   aulaId: string;
   alunoId: string;
   professorId?: string;
+  turmaId?: string;
+  nota: number; // 1 a 5 estrelas (canônico P2)
+  comentario?: string;
+  status: StatusAvaliacaoAula;
+  observacaoInterna?: string;
+  analisadoPor?: string;
+  analisadoEm?: string;
+  invalidadoPor?: string;
+  invalidadoEm?: string;
+  justificativaInvalidacao?: string;
+  // Campos legados mantidos para compatibilidade retroativa
   notaAula: number; // 0 a 10
   opiniaoAula?: string;
   notaProfessor: number; // 0 a 10

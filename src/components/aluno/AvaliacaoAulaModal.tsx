@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Star, CheckCircle2, User, BookOpen } from "lucide-react";
+import { X, Star, CheckCircle2, ShieldCheck, AlertCircle } from "lucide-react";
 import { Aula, Professor, AvaliacaoAula } from "@/types";
 import { avaliacaoAulaRepository } from "@/data/avaliacaoAulaRepository";
+import { StarRatingInput } from "@/components/common/StarRatingInput";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 interface AvaliacaoAulaModalProps {
@@ -25,29 +26,26 @@ export function AvaliacaoAulaModal({
   onClose,
   onSuccess,
 }: AvaliacaoAulaModalProps) {
-  const { t, formatDateTime } = useLanguage();
+  const { formatDateTime } = useLanguage();
+  void alunoId;
 
-  const [notaAula, setNotaAula] = useState<number>(10);
-  const [opiniaoAula, setOpiniaoAula] = useState<string>("");
-  const [notaProfessor, setNotaProfessor] = useState<number>(10);
-  const [opiniaoProfessor, setOpiniaoProfessor] = useState<string>("");
+  const [nota, setNota] = useState<number>(5);
+  const [comentario, setComentario] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const isReadOnly = Boolean(avaliacaoExistente);
 
   useEffect(() => {
     if (isOpen) {
       setError(null);
       setIsSubmitting(false);
       if (avaliacaoExistente) {
-        setNotaAula(avaliacaoExistente.notaAula);
-        setOpiniaoAula(avaliacaoExistente.opiniaoAula || "");
-        setNotaProfessor(avaliacaoExistente.notaProfessor);
-        setOpiniaoProfessor(avaliacaoExistente.opiniaoProfessor || "");
+        setNota(avaliacaoExistente.nota || Math.max(1, Math.min(5, Math.round(avaliacaoExistente.notaAula / 2))));
+        setComentario(avaliacaoExistente.comentario || avaliacaoExistente.opiniaoAula || "");
       } else {
-        setNotaAula(10);
-        setOpiniaoAula("");
-        setNotaProfessor(10);
-        setOpiniaoProfessor("");
+        setNota(5);
+        setComentario("");
       }
     }
   }, [isOpen, avaliacaoExistente]);
@@ -56,14 +54,10 @@ export function AvaliacaoAulaModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isReadOnly || isSubmitting) return;
 
-    if (notaAula < 0 || notaAula > 10) {
-      setError("A nota da aula deve estar entre 0 e 10.");
-      return;
-    }
-    if (notaProfessor < 0 || notaProfessor > 10) {
-      setError("A nota do professor deve estar entre 0 e 10.");
+    if (!nota || nota < 1 || nota > 5) {
+      setError("Selecione uma nota de 1 a 5 estrelas para avaliar a aula.");
       return;
     }
 
@@ -71,14 +65,10 @@ export function AvaliacaoAulaModal({
     setError(null);
 
     try {
-      const res = await avaliacaoAulaRepository.salvar({
+      const res = await avaliacaoAulaRepository.avaliarAula({
         aulaId: aula.id,
-        alunoId,
-        professorId: professor?.id || aula.professorId,
-        notaAula,
-        opiniaoAula: opiniaoAula.trim() || undefined,
-        notaProfessor,
-        opiniaoProfessor: opiniaoProfessor.trim() || undefined,
+        nota,
+        comentario: comentario.trim() || undefined,
       });
 
       if (!res.success || !res.data) {
@@ -90,26 +80,10 @@ export function AvaliacaoAulaModal({
       onClose();
     } catch (err: unknown) {
       console.error("Erro ao salvar avaliação da aula:", err);
-      setError(err instanceof Error ? err.message : "Erro ao salvar avaliação.");
+      setError(err instanceof Error ? err.message : "Erro inesperado ao salvar avaliação.");
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const getScoreColorClass = (score: number, isSelected: boolean) => {
-    if (!isSelected) {
-      return "border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-slate-50";
-    }
-    if (score >= 9) {
-      return "border-emerald-600 bg-emerald-600 text-white font-black shadow-md shadow-emerald-500/20";
-    }
-    if (score >= 7) {
-      return "border-indigo-600 bg-indigo-600 text-white font-black shadow-md shadow-indigo-500/20";
-    }
-    if (score >= 5) {
-      return "border-amber-500 bg-amber-500 text-white font-black shadow-md shadow-amber-500/20";
-    }
-    return "border-rose-600 bg-rose-600 text-white font-black shadow-md shadow-rose-500/20";
   };
 
   return (
@@ -117,21 +91,27 @@ export function AvaliacaoAulaModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
+      aria-labelledby="modal-avaliacao-title"
     >
-      <div className="relative w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl bg-white p-5 sm:p-6 shadow-2xl border border-slate-200">
+      <div className="relative w-full max-w-lg rounded-3xl bg-white p-5 sm:p-6 shadow-2xl border border-slate-200">
         {/* Header */}
         <div className="flex items-start justify-between pb-4 border-b border-slate-100">
-          <div>
+          <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <div className="rounded-xl bg-purple-100 p-2 text-purple-700">
-                <Star className="h-5 w-5 fill-purple-600" />
+              <div className="rounded-xl bg-amber-100 p-2 text-amber-700">
+                <Star className="h-5 w-5 fill-amber-500 text-amber-600" />
               </div>
               <div>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-                  {t("rateClassTitle", "Avaliar Aula e Professor")}
+                <h2
+                  id="modal-avaliacao-title"
+                  className="text-base sm:text-lg font-black text-slate-900 tracking-tight"
+                >
+                  {isReadOnly ? "Sua Avaliação da Aula" : "Como foi sua aula?"}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  {t("rateClassSubtitle", "Compartilhe sua percepção sobre a experiência pedagógica de 0 a 10.")}
+                  {isReadOnly
+                    ? "Confira os detalhes da avaliação já registrada."
+                    : "Compartilhe sua percepção sobre a aula com uma nota de 1 a 5 estrelas."}
                 </p>
               </div>
             </div>
@@ -155,140 +135,99 @@ export function AvaliacaoAulaModal({
             onClick={onClose}
             disabled={isSubmitting}
             className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+            aria-label="Fechar modal"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {error && (
-          <div className="mt-4 rounded-xl bg-rose-50 p-3 border border-rose-200 text-xs text-rose-800">
-            {error}
+          <div className="mt-4 flex items-start gap-2 rounded-xl bg-rose-50 p-3 border border-rose-200 text-xs text-rose-800">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
+            <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-6">
-          {/* SEÇÃO 1: AVALIAÇÃO DA AULA */}
+        <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+          {/* SEÇÃO DA NOTA DE 1 A 5 ESTRELAS */}
           <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <BookOpen className="h-4 w-4 text-purple-600" />
-                <span>{t("classRatingScore", "Nota da Aula (0 a 10)")}</span>
-              </div>
-              <span className="text-sm font-black text-purple-700">{notaAula} / 10</span>
+              <span className="text-xs font-bold text-slate-900">
+                {isReadOnly ? "Sua Nota Enviada" : "Sua Avaliação (1 a 5 estrelas)"}
+              </span>
+              <span className="text-sm font-black text-amber-600">{nota} de 5</span>
             </div>
 
-            {/* Selector de 0 a 10 */}
-            <div className="grid grid-cols-11 gap-1 sm:gap-1.5">
-              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((score) => {
-                const isSelected = notaAula === score;
-                return (
-                  <button
-                    key={`aula-${score}`}
-                    type="button"
-                    onClick={() => setNotaAula(score)}
-                    className={`h-9 w-full rounded-lg border text-xs font-bold flex items-center justify-center transition-all ${getScoreColorClass(
-                      score,
-                      isSelected
-                    )}`}
-                  >
-                    {score}
-                  </button>
-                );
-              })}
-            </div>
+            <StarRatingInput
+              value={nota}
+              onChange={setNota}
+              disabled={isReadOnly || isSubmitting}
+              size="lg"
+              label="Avaliação da aula de 1 a 5 estrelas"
+            />
+          </div>
 
-            {/* Opinião da Aula */}
-            <div className="pt-2">
-              <label htmlFor="opiniaoAula" className="block text-[11px] font-semibold text-slate-700 mb-1">
-                {t("classOpinionLabel", "Sua opinião sobre a aula")} <span className="text-slate-400 font-normal">({t("optional", "opcional")})</span>
-              </label>
-              <textarea
-                id="opiniaoAula"
-                rows={2}
-                value={opiniaoAula}
-                onChange={(e) => setOpiniaoAula(e.target.value)}
-                placeholder={t(
-                  "classOpinionPlaceholder",
-                  "O que achou do ritmo, clareza, vocabulário e exercícios trabalhados nesta sessão?"
-                )}
-                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-600"
-              />
+          {/* COMENTÁRIO OPCIONAL */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="comentario-avaliacao"
+              className="block text-xs font-bold text-slate-700"
+            >
+              Comentário {isReadOnly ? "registrado" : "opcional"}
+            </label>
+            <textarea
+              id="comentario-avaliacao"
+              rows={3}
+              value={comentario}
+              onChange={(e) => setComentario(e.target.value)}
+              disabled={isReadOnly || isSubmitting}
+              placeholder={
+                isReadOnly
+                  ? "Nenhum comentário enviado."
+                  : "Conte como foi a aula, o que achou do conteúdo ou sugira melhorias..."
+              }
+              className="w-full rounded-2xl border border-slate-200 p-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 disabled:bg-slate-50 disabled:text-slate-600"
+            />
+          </div>
+
+          {/* AVISO DE PRIVACIDADE OBRIGATÓRIO */}
+          <div className="flex items-start gap-2.5 rounded-2xl bg-indigo-50/80 p-3.5 border border-indigo-100 text-xs text-indigo-900">
+            <ShieldCheck className="h-4 w-4 text-indigo-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-indigo-950">Garantia de Privacidade</p>
+              <p className="text-indigo-800 mt-0.5 leading-relaxed">
+                Seu feedback será identificado para a coordenação pedagógica e apresentado de forma <strong>100% anônima</strong> ao professor.
+              </p>
             </div>
           </div>
 
-          {/* SEÇÃO 2: AVALIAÇÃO DO PROFESSOR */}
-          <div className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <User className="h-4 w-4 text-indigo-600" />
-                <span>{t("teacherRatingScore", "Nota do Professor (0 a 10)")}</span>
-              </div>
-              <span className="text-sm font-black text-indigo-700">{notaProfessor} / 10</span>
-            </div>
-
-            {/* Selector de 0 a 10 */}
-            <div className="grid grid-cols-11 gap-1 sm:gap-1.5">
-              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((score) => {
-                const isSelected = notaProfessor === score;
-                return (
-                  <button
-                    key={`prof-${score}`}
-                    type="button"
-                    onClick={() => setNotaProfessor(score)}
-                    className={`h-9 w-full rounded-lg border text-xs font-bold flex items-center justify-center transition-all ${getScoreColorClass(
-                      score,
-                      isSelected
-                    )}`}
-                  >
-                    {score}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Opinião sobre o Professor */}
-            <div className="pt-2">
-              <label htmlFor="opiniaoProfessor" className="block text-[11px] font-semibold text-slate-700 mb-1">
-                {t("teacherOpinionLabel", "Sua opinião sobre o professor")} <span className="text-slate-400 font-normal">({t("optional", "opcional")})</span>
-              </label>
-              <textarea
-                id="opiniaoProfessor"
-                rows={2}
-                value={opiniaoProfessor}
-                onChange={(e) => setOpiniaoProfessor(e.target.value)}
-                placeholder={t(
-                  "teacherOpinionPlaceholder",
-                  "Como foi a didática, paciência, feedback e condução do professor?"
-                )}
-                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600"
-              />
-            </div>
-          </div>
-
-          {/* Footer Buttons */}
-          <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+          {/* AÇÕES */}
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
             >
-              {t("cancel", "Cancelar")}
+              {isReadOnly ? "Fechar" : "Cancelar"}
             </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-purple-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-purple-800 transition-colors disabled:opacity-50"
-            >
-              {isSubmitting ? (
-                <span>{t("saving", "Salvando...")}</span>
-              ) : (
-                <>
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>{t("saveEvaluation", "Enviar Avaliação")}</span>
-                </>
-              )}
-            </button>
+
+            {!isReadOnly && (
+              <button
+                type="submit"
+                disabled={isSubmitting || nota < 1}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 shadow-md shadow-amber-500/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSubmitting ? (
+                  <span>Enviando...</span>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>Enviar avaliação</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </form>
       </div>

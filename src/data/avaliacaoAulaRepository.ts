@@ -1,31 +1,105 @@
-import { AvaliacaoAula, OperationResult } from "@/types";
+import { AvaliacaoAula, StatusAvaliacaoAula, OperationResult } from "@/types";
 import { getAcademicAgendaDataSource } from "./repositoryFactory";
 import { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
+
+interface AulaComRelacoes {
+  id: string;
+  titulo?: string;
+  data?: string;
+  horario?: string;
+  status?: string;
+  turma_id?: string;
+  professor_id?: string;
+  turmas?: { id: string; nome: string } | null;
+  professores?: { id: string; nome_completo: string } | null;
+}
 
 interface AvaliacaoDbRow {
   id: string;
   aula_id: string;
   aluno_id: string;
   professor_id: string | null;
-  nota_aula: number;
-  opiniao_aula: string | null;
-  nota_professor: number;
-  opiniao_professor: string | null;
+  turma_id?: string | null;
+  nota?: number | null;
+  comentario?: string | null;
+  status?: string | null;
+  observacao_interna?: string | null;
+  analisado_por?: string | null;
+  analisado_em?: string | null;
+  invalidado_por?: string | null;
+  invalidado_em?: string | null;
+  justificativa_invalidacao?: string | null;
+  nota_aula?: number | null;
+  opiniao_aula?: string | null;
+  nota_professor?: number | null;
+  opiniao_professor?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface AvaliacaoDetalhadaAdmin extends AvaliacaoAula {
+  aulaTitulo?: string;
+  aulaData?: string;
+  aulaHorario?: string;
+  turmaNome?: string;
+  alunoNome?: string;
+  alunoEmail?: string;
+  professorNome?: string;
+}
+
+export interface MetricasAvaliacoesAdmin {
+  total: number;
+  mediaGeral: number;
+  distribuicao: Record<1 | 2 | 3 | 4 | 5, number>;
+  totalRequerAtencao: number;
+  totalAnalisadas: number;
+  totalPendentes: number;
+  totalInvalidadas: number;
+}
+
+export interface AulaPendenteAvaliacao {
+  aulaId: string;
+  titulo: string;
+  data: string;
+  horario: string;
+  turmaId?: string;
+  turmaNome?: string;
+  professorId?: string;
+  professorNome?: string;
 }
 
 const LOCAL_STORAGE_KEY = "mtd_avaliacoes_aulas_v1";
 
 function mapRowToAvaliacao(row: AvaliacaoDbRow): AvaliacaoAula {
+  const notaVal =
+    row.nota ??
+    (row.nota_aula !== null && row.nota_aula !== undefined
+      ? Math.max(1, Math.min(5, Math.round(row.nota_aula / 2)))
+      : 5);
+  const notaAulaVal = row.nota_aula ?? (row.nota ? row.nota * 2 : 10);
+  const notaProfVal = row.nota_professor ?? (row.nota ? row.nota * 2 : 10);
+  const comentarioVal = row.comentario ?? row.opiniao_aula ?? undefined;
+
   return {
     id: row.id,
     aulaId: row.aula_id,
     alunoId: row.aluno_id,
     professorId: row.professor_id || undefined,
-    notaAula: row.nota_aula,
-    opiniaoAula: row.opiniao_aula || undefined,
-    notaProfessor: row.nota_professor,
+    turmaId: row.turma_id || undefined,
+    nota: notaVal,
+    comentario: comentarioVal || undefined,
+    status:
+      (row.status as StatusAvaliacaoAula) ||
+      (notaVal <= 2 ? "requer_atencao" : "pendente_analise"),
+    observacaoInterna: row.observacao_interna || undefined,
+    analisadoPor: row.analisado_por || undefined,
+    analisadoEm: row.analisado_em || undefined,
+    invalidadoPor: row.invalidado_por || undefined,
+    invalidadoEm: row.invalidado_em || undefined,
+    justificativaInvalidacao: row.justificativa_invalidacao || undefined,
+    notaAula: notaAulaVal,
+    opiniaoAula: row.opiniao_aula || comentarioVal || undefined,
+    notaProfessor: notaProfVal,
     opiniaoProfessor: row.opiniao_professor || undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -124,20 +198,22 @@ export const avaliacaoAulaRepository = {
 
     if (dataSource === "local") {
       const list = loadFromLocalStorage();
-      return list.filter((a) => a.professorId === professorId);
+      return list.filter((a) => a.professorId === professorId && a.status !== "invalidada");
     }
 
     try {
       const client = createBrowserSupabaseClient();
       if (!client) {
         const list = loadFromLocalStorage();
-        return list.filter((a) => a.professorId === professorId);
+        return list.filter((a) => a.professorId === professorId && a.status !== "invalidada");
       }
 
+      // Consulta protegida: nunca seleciona dados do aluno para o professor
       const { data, error } = await client
         .from("avaliacoes_aulas")
-        .select("*")
+        .select("id, aula_id, turma_id, professor_id, nota, comentario, nota_aula, nota_professor, status, created_at, updated_at")
         .eq("professor_id", professorId)
+        .neq("status", "invalidada")
         .order("created_at", { ascending: false });
 
       if (error || !data) return [];
@@ -175,43 +251,43 @@ export const avaliacaoAulaRepository = {
     }
   },
 
-  async salvar(
-    dados: Omit<AvaliacaoAula, "id" | "createdAt">
-  ): Promise<OperationResult<AvaliacaoAula>> {
-    if (dados.notaAula < 0 || dados.notaAula > 10) {
-      return { success: false, error: "A nota da aula deve ser entre 0 e 10." };
-    }
-    if (dados.notaProfessor < 0 || dados.notaProfessor > 10) {
-      return { success: false, error: "A nota do professor deve ser entre 0 e 10." };
+  /**
+   * Avalia uma aula pelo aluno usando a RPC segura avaliar_aula.
+   */
+  async avaliarAula(params: {
+    aulaId: string;
+    nota: number;
+    comentario?: string;
+  }): Promise<OperationResult<AvaliacaoAula>> {
+    if (!Number.isInteger(params.nota) || params.nota < 1 || params.nota > 5) {
+      return { success: false, error: "A nota da avaliação deve ser um número inteiro de 1 a 5 estrelas." };
     }
 
     const dataSource = getAcademicAgendaDataSource();
 
     if (dataSource === "local") {
       const list = loadFromLocalStorage();
-      const existingIndex = list.findIndex(
-        (a) => a.aulaId === dados.aulaId && a.alunoId === dados.alunoId
-      );
+      const existing = list.find((a) => a.aulaId === params.aulaId);
+      if (existing) {
+        return { success: false, error: "Esta aula já foi avaliada anteriormente." };
+      }
 
       const nova: AvaliacaoAula = {
-        id: existingIndex >= 0 ? list[existingIndex].id : `aval-${Date.now()}`,
-        aulaId: dados.aulaId,
-        alunoId: dados.alunoId,
-        professorId: dados.professorId,
-        notaAula: dados.notaAula,
-        opiniaoAula: dados.opiniaoAula?.trim() || undefined,
-        notaProfessor: dados.notaProfessor,
-        opiniaoProfessor: dados.opiniaoProfessor?.trim() || undefined,
-        createdAt: existingIndex >= 0 ? list[existingIndex].createdAt : new Date().toISOString(),
+        id: `aval-${Date.now()}`,
+        aulaId: params.aulaId,
+        alunoId: "aluno-local",
+        nota: params.nota,
+        comentario: params.comentario?.trim() || undefined,
+        status: params.nota <= 2 ? "requer_atencao" : "pendente_analise",
+        notaAula: params.nota * 2,
+        opiniaoAula: params.comentario?.trim() || undefined,
+        notaProfessor: params.nota * 2,
+        opiniaoProfessor: params.comentario?.trim() || undefined,
+        createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
 
-      if (existingIndex >= 0) {
-        list[existingIndex] = nova;
-      } else {
-        list.unshift(nova);
-      }
-
+      list.unshift(nova);
       saveToLocalStorage(list);
       notifyMutation();
       return { success: true, data: nova };
@@ -223,80 +299,205 @@ export const avaliacaoAulaRepository = {
         throw new Error("Cliente Supabase não disponível");
       }
 
-      const payload = {
-        aula_id: dados.aulaId,
-        aluno_id: dados.alunoId,
-        professor_id: dados.professorId || null,
-        nota_aula: dados.notaAula,
-        opiniao_aula: dados.opiniaoAula?.trim() || null,
-        nota_professor: dados.notaProfessor,
-        opiniao_professor: dados.opiniaoProfessor?.trim() || null,
-        updated_at: new Date().toISOString(),
-      };
-
-      const { data, error } = await client
-        .from("avaliacoes_aulas")
-        .upsert(payload, { onConflict: "aula_id, aluno_id" })
-        .select()
-        .single();
+      const { data, error } = await client.rpc("avaliar_aula", {
+        p_aula_id: params.aulaId,
+        p_nota: params.nota,
+        p_comentario: params.comentario?.trim() || null,
+      });
 
       if (error) {
-        console.error("[avaliacaoAulaRepository] Erro ao salvar avaliação:", error);
-        return { success: false, error: `Falha ao salvar avaliação: ${error.message}` };
+        console.error("[avaliacaoAulaRepository.avaliarAula] Erro RPC:", error);
+        return { success: false, error: error.message || "Erro ao registrar avaliação." };
       }
 
+      // Busca a avaliação completa recém gravada
+      const novaAv = await this.obterPorAulaEAluno(params.aulaId, (data as { aluno_id?: string })?.aluno_id || "");
       notifyMutation();
-      return { success: true, data: mapRowToAvaliacao(data as AvaliacaoDbRow) };
-    } catch (err: unknown) {
-      console.warn("[avaliacaoAulaRepository] Fallback para localStorage:", err);
-      // Fallback gracioso para localStorage
-      const list = loadFromLocalStorage();
-      const existingIndex = list.findIndex(
-        (a) => a.aulaId === dados.aulaId && a.alunoId === dados.alunoId
-      );
 
-      const nova: AvaliacaoAula = {
-        id: existingIndex >= 0 ? list[existingIndex].id : `aval-${Date.now()}`,
-        aulaId: dados.aulaId,
-        alunoId: dados.alunoId,
-        professorId: dados.professorId,
-        notaAula: dados.notaAula,
-        opiniaoAula: dados.opiniaoAula?.trim() || undefined,
-        notaProfessor: dados.notaProfessor,
-        opiniaoProfessor: dados.opiniaoProfessor?.trim() || undefined,
-        createdAt: existingIndex >= 0 ? list[existingIndex].createdAt : new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+      return {
+        success: true,
+        data: novaAv || {
+          id: (data as { id?: string })?.id || `aval-${Date.now()}`,
+          aulaId: params.aulaId,
+          alunoId: "",
+          nota: params.nota,
+          comentario: params.comentario?.trim() || undefined,
+          status: params.nota <= 2 ? "requer_atencao" : "pendente_analise",
+          notaAula: params.nota * 2,
+          notaProfessor: params.nota * 2,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
       };
+    } catch (err: unknown) {
+      console.error("[avaliacaoAulaRepository.avaliarAula] Falha:", err);
+      return { success: false, error: err instanceof Error ? err.message : "Erro desconhecido ao salvar avaliação." };
+    }
+  },
 
-      if (existingIndex >= 0) {
-        list[existingIndex] = nova;
-      } else {
-        list.unshift(nova);
+  /**
+   * Identifica aulas concluídas pendentes de avaliação para o aluno atual.
+   */
+  async listarPendentesParaAluno(alunoId: string): Promise<AulaPendenteAvaliacao[]> {
+    if (!alunoId) return [];
+
+    try {
+      const client = createBrowserSupabaseClient();
+      if (!client) return [];
+
+      // 1. Busca presenças confirmadas em aulas concluídas
+      const { data: presencas, error: presencasErr } = await client
+        .from("presencas_aulas")
+        .select(`
+          aula_id,
+          status,
+          aulas (
+            id,
+            titulo,
+            data,
+            horario,
+            status,
+            turma_id,
+            professor_id,
+            turmas ( id, nome ),
+            professores ( id, nome_completo )
+          )
+        `)
+        .eq("aluno_id", alunoId)
+        .eq("status", "presente");
+
+      if (presencasErr || !presencas) return [];
+
+      // 2. Busca IDs de aulas já avaliadas pelo aluno
+      const { data: avaliadas } = await client
+        .from("avaliacoes_aulas")
+        .select("aula_id")
+        .eq("aluno_id", alunoId);
+
+      const avaliadasSet = new Set((avaliadas || []).map((a: { aula_id: string }) => a.aula_id));
+
+      const pendentes: AulaPendenteAvaliacao[] = [];
+
+      for (const p of presencas) {
+        const aula = p.aulas as unknown as AulaComRelacoes | null;
+        if (!aula || aula.status !== "concluida") continue;
+        if (avaliadasSet.has(aula.id)) continue;
+
+        pendentes.push({
+          aulaId: aula.id,
+          titulo: aula.titulo || "Aula Concluída",
+          data: aula.data || "",
+          horario: aula.horario || "",
+          turmaId: aula.turma_id || undefined,
+          turmaNome: aula.turmas?.nome || undefined,
+          professorId: aula.professor_id || undefined,
+          professorNome: aula.professores?.nome_completo || undefined,
+        });
       }
 
-      saveToLocalStorage(list);
-      notifyMutation();
-      return { success: true, data: nova };
+      // Ordena por data decrescente
+      return pendentes.sort((a, b) => (b.data + b.horario).localeCompare(a.data + a.horario));
+    } catch (err) {
+      console.warn("[avaliacaoAulaRepository.listarPendentesParaAluno] Erro:", err);
+      return [];
     }
+  },
+
+  /**
+   * Analisar avaliação (Admin)
+   */
+  async analisarAvaliacao(avaliacaoId: string, observacao?: string): Promise<OperationResult<AvaliacaoAula>> {
+    try {
+      const client = createBrowserSupabaseClient();
+      if (!client) throw new Error("Cliente Supabase não disponível");
+
+      const { error } = await client.rpc("analisar_avaliacao_aula", {
+        p_avaliacao_id: avaliacaoId,
+        p_observacao: observacao?.trim() || null,
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      notifyMutation();
+      return { success: true };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : "Erro ao analisar avaliação." };
+    }
+  },
+
+  /**
+   * Invalidar avaliação com justificativa obrigatória (Admin)
+   */
+  async invalidarAvaliacao(avaliacaoId: string, justificativa: string): Promise<OperationResult<AvaliacaoAula>> {
+    if (!justificativa || justificativa.trim().length < 3) {
+      return { success: false, error: "A justificativa de invalidação é obrigatória (mínimo 3 caracteres)." };
+    }
+
+    try {
+      const client = createBrowserSupabaseClient();
+      if (!client) throw new Error("Cliente Supabase não disponível");
+
+      const { error } = await client.rpc("invalidar_avaliacao_aula", {
+        p_avaliacao_id: avaliacaoId,
+        p_justificativa: justificativa.trim(),
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      notifyMutation();
+      return { success: true };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : "Erro ao invalidar avaliação." };
+    }
+  },
+
+  /**
+   * Salvar legado (mantido para compatibilidade)
+   */
+  async salvar(
+    dados: Omit<AvaliacaoAula, "id" | "createdAt">
+  ): Promise<OperationResult<AvaliacaoAula>> {
+    const notaCanon = dados.nota || Math.max(1, Math.min(5, Math.round((dados.notaAula || 10) / 2)));
+    return this.avaliarAula({
+      aulaId: dados.aulaId,
+      nota: notaCanon,
+      comentario: dados.comentario || dados.opiniaoAula || undefined,
+    });
   },
 
   async calcularMediaProfessor(professorId: string): Promise<{
     mediaAula: number;
     mediaProfessor: number;
     totalAvaliacoes: number;
+    distribuicao: Record<1 | 2 | 3 | 4 | 5, number>;
   }> {
     const list = await this.listarPorProfessor(professorId);
-    if (list.length === 0) {
-      return { mediaAula: 0, mediaProfessor: 0, totalAvaliacoes: 0 };
+    const validas = list.filter((a) => a.status !== "invalidada");
+
+    const distribuicao: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+
+    if (validas.length === 0) {
+      return { mediaAula: 0, mediaProfessor: 0, totalAvaliacoes: 0, distribuicao };
     }
 
-    const somaAula = list.reduce((acc, a) => acc + a.notaAula, 0);
-    const somaProf = list.reduce((acc, a) => acc + a.notaProfessor, 0);
+    let somaEstrelas = 0;
+    for (const a of validas) {
+      const n = (a.nota >= 1 && a.nota <= 5 ? a.nota : 5) as 1 | 2 | 3 | 4 | 5;
+      distribuicao[n] = (distribuicao[n] || 0) + 1;
+      somaEstrelas += n;
+    }
+
+    const media = Number((somaEstrelas / validas.length).toFixed(1));
 
     return {
-      mediaAula: Number((somaAula / list.length).toFixed(1)),
-      mediaProfessor: Number((somaProf / list.length).toFixed(1)),
-      totalAvaliacoes: list.length,
+      mediaAula: media * 2,
+      mediaProfessor: media,
+      totalAvaliacoes: validas.length,
+      distribuicao,
     };
   },
 };

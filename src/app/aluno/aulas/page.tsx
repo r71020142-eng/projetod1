@@ -12,6 +12,7 @@ import {
   Database,
   RotateCcw,
   Star,
+  CheckCircle2,
 } from "lucide-react";
 import { Aula, Turma, Professor, FrequenciaCalculada, StatusPresenca, AvaliacaoAula } from "@/types";
 import { aulaRepository } from "@/data/aulaRepository";
@@ -568,51 +569,56 @@ export default function MinhasAulasPage() {
                     )}
 
                     {/* Exibe avaliação já realizada se existir */}
-                    {avaliacao && (avaliacao.opiniaoAula || avaliacao.opiniaoProfessor) && (
-                      <div className="mt-2 p-2.5 rounded-xl bg-purple-50/70 border border-purple-100/90 text-xs text-purple-950 space-y-1">
-                        {avaliacao.opiniaoAula && (
-                          <p>
-                            <span className="font-bold text-purple-800">{locale === "en" ? "Class feedback" : "Sobre a aula"}:</span> &ldquo;{avaliacao.opiniaoAula}&rdquo;
-                          </p>
-                        )}
-                        {avaliacao.opiniaoProfessor && (
-                          <p>
-                            <span className="font-bold text-purple-800">{locale === "en" ? "Teacher feedback" : "Sobre o professor"}:</span> &ldquo;{avaliacao.opiniaoProfessor}&rdquo;
-                          </p>
-                        )}
+                    {avaliacao && (avaliacao.comentario || avaliacao.opiniaoAula) && (
+                      <div className="mt-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-100/90 text-xs text-slate-800 space-y-1">
+                        <p>
+                          <span className="font-bold text-amber-800">Seu feedback:</span> &ldquo;{avaliacao.comentario || avaliacao.opiniaoAula}&rdquo;
+                        </p>
                       </div>
                     )}
                   </div>
 
-                  {/* Ação de Avaliação (Nota 0 a 10 & Opinião) */}
+                  {/* Ação de Avaliação (P2) */}
                   <div className="shrink-0 flex items-center gap-2">
                     {avaliacao ? (
                       <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
-                          <Star className="h-4 w-4 fill-amber-400 text-amber-500 shrink-0" />
-                          <div className="flex items-center gap-1.5 font-bold">
-                            <span>{locale === "en" ? "Class" : "Aula"}: {avaliacao.notaAula}/10</span>
-                            <span className="text-emerald-300">•</span>
-                            <span>{locale === "en" ? "Teacher" : "Prof."}: {avaliacao.notaProfessor}/10</span>
-                          </div>
+                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-bold">
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                          <span>Avaliada</span>
+                          <span className="text-emerald-300">•</span>
+                          <span className="flex items-center text-amber-600">
+                            ★ {avaliacao.nota || Math.round((avaliacao.notaAula || 10) / 2)}/5
+                          </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleAbrirAvaliacao(aula)}
-                          className="px-3 py-1.5 rounded-xl text-xs font-semibold text-purple-700 hover:bg-purple-50 border border-transparent hover:border-purple-200 transition"
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 border border-transparent hover:border-slate-200 transition"
                         >
-                          {t("editEvaluation", "Editar")}
+                          Ver avaliação
+                        </button>
+                      </div>
+                    ) : statusPresenca === "presente" ? (
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                          <Clock className="h-3 w-3 text-amber-600" />
+                          Avaliação pendente
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleAbrirAvaliacao(aula)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 shadow-sm shadow-amber-500/20 transition active:scale-[0.98]"
+                        >
+                          <Star className="h-3.5 w-3.5 fill-white" />
+                          <span>Avaliar aula</span>
                         </button>
                       </div>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleAbrirAvaliacao(aula)}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 shadow-sm transition active:scale-[0.98]"
-                      >
-                        <Star className="h-3.5 w-3.5 fill-white" />
-                        <span>{t("evaluateClass", "Avaliar Aula & Professor")}</span>
-                      </button>
+                      <span className="text-xs text-slate-400 italic">
+                        {statusPresenca === "ausente"
+                          ? "Ausente na aula"
+                          : "Avaliação disponível após presença"}
+                      </span>
                     )}
                   </div>
                 </div>

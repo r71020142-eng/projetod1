@@ -13,6 +13,7 @@ import { AdminProximasAulasCard } from "@/components/admin/dashboard/AdminProxim
 import { EsteiraPedagogicaGrid } from "@/components/admin/dashboard/EsteiraPedagogicaGrid";
 import { AdminAlunosAtencaoCard } from "@/components/admin/dashboard/AdminAlunosAtencaoCard";
 import { AdminEvolucaoChartCard } from "@/components/admin/dashboard/AdminEvolucaoChartCard";
+import { AdminAvaliacoesAulasResumoCard } from "@/components/admin/dashboard/AdminAvaliacoesAulasResumoCard";
 import { calcularPendenciasAdmin, ContextoPendenciasAdmin } from "@/data/adminPendenciasMotor";
 import { getServerIdentity } from "@/lib/auth/session";
 
@@ -92,6 +93,11 @@ export default async function AdminDashboardPage() {
         denunciasPendentesCount={denunciasPendentesCount}
         placasPendentesCount={placasPendentesCount}
       />
+
+      {/* 4.1. Monitoramento de Qualidade & Satisfação Pós-Aula */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <AdminAvaliacoesAulasResumoCard />
+      </div>
 
       {/* 5. Quinta Seção: Evolução de Alunos (6 colunas) e Alunos em Acompanhamento (6 colunas) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
