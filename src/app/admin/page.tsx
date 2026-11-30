@@ -14,6 +14,7 @@ import { EsteiraPedagogicaGrid } from "@/components/admin/dashboard/EsteiraPedag
 import { AdminAlunosAtencaoCard } from "@/components/admin/dashboard/AdminAlunosAtencaoCard";
 import { AdminEvolucaoChartCard } from "@/components/admin/dashboard/AdminEvolucaoChartCard";
 import { AdminAvaliacoesAulasResumoCard } from "@/components/admin/dashboard/AdminAvaliacoesAulasResumoCard";
+import { AdminAtividadesResumoCard } from "@/components/admin/dashboard/AdminAtividadesResumoCard";
 import { calcularPendenciasAdmin, ContextoPendenciasAdmin } from "@/data/adminPendenciasMotor";
 import { getServerIdentity } from "@/lib/auth/session";
 
@@ -94,9 +95,10 @@ export default async function AdminDashboardPage() {
         placasPendentesCount={placasPendentesCount}
       />
 
-      {/* 4.1. Monitoramento de Qualidade & Satisfação Pós-Aula */}
+      {/* 4.1. Monitoramento de Qualidade & Satisfação Pós-Aula e Atividades Interativas */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <AdminAvaliacoesAulasResumoCard />
+        <AdminAtividadesResumoCard />
       </div>
 
       {/* 5. Quinta Seção: Evolução de Alunos (6 colunas) e Alunos em Acompanhamento (6 colunas) */}
