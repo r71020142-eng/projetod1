@@ -20,6 +20,7 @@ import {
   X,
   CheckSquare,
   UserCheck,
+  Star,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isRouteAllowedForRole, type UserRole } from "@/lib/auth/permissions";
@@ -45,6 +46,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { title: "Agenda", href: "/admin/agenda", icon: Calendar, transKey: "navAgenda" },
   { title: "Materiais", href: "/admin/materiais", icon: FileText, transKey: "navMateriais" },
   { title: "Avaliações", href: "/admin/avaliacoes", icon: BarChart2, transKey: "navAvaliacoes" },
+  { title: "Avaliações Aulas", href: "/admin/avaliacoes-aulas", icon: Star },
   { title: "Exercícios", href: "/admin/exercicios", icon: CheckSquare, transKey: "navExercicios" },
   { title: "Self Presentation", href: "/admin/self-presentation", icon: Video, transKey: "navSelfPresentation" },
   { title: "Flashcards", href: "/admin/flashcards", icon: Layers, transKey: "navFlashcards" },

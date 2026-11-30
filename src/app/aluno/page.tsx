@@ -5,6 +5,7 @@ import { CompactNextClassCard } from "@/components/aluno/dashboard/CompactNextCl
 import { TodayPlanCard } from "@/components/aluno/dashboard/TodayPlanCard";
 import { MobileNextActionCard } from "@/components/aluno/dashboard/MobileNextActionCard";
 import { CompactProgressCard } from "@/components/aluno/dashboard/CompactProgressCard";
+import { CompactAvaliacaoPendenteCard } from "@/components/aluno/dashboard/CompactAvaliacaoPendenteCard";
 import {
   DashboardContextNotification,
   ContextNotificationData,
@@ -123,6 +124,9 @@ export default async function AlunoDashboardPage() {
         nomeAluno={identity ? identity.nomeCompleto : data.aluno.name}
         totalAcoesHoje={acoesPlano.length}
       />
+
+      {/* 2.1. Card Pós-Aula: Como foi sua aula? (Pendente de avaliação) */}
+      <CompactAvaliacaoPendenteCard alunoId={targetAlunoId} />
 
       {/* 3. Linha Principal: Próxima Aula (~65%) e Para Hoje (~35%) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
