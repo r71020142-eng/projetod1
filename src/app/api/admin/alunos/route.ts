@@ -61,7 +61,6 @@ export async function POST(req: NextRequest) {
     const {
       nomeCompleto,
       email,
-      senha,
       telefone,
       objetivoIngles,
       nivel,
@@ -94,19 +93,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let senhaLimpa = (senha || "").trim();
-    if (!senhaLimpa) {
-      // Criação administrativa sem que o admin defina ou conheça a senha:
-      // Gera senha temporária criptográfica forte para inicialização no Supabase Auth.
-      // O aluno define sua senha no primeiro acesso/recuperação ou autocadastro.
-      senhaLimpa = `Juno!${crypto.randomUUID()}#9aZ`;
-    } else if (senhaLimpa.length < 6) {
-      return NextResponse.json(
-        { success: false, error: "A senha de acesso do aluno deve conter no mínimo 6 caracteres." },
-        { status: 400 }
-      );
-    }
-
     // 1. Verifica se já existe aluno com este e-mail na tabela alunos
     const { data: alunoExistente } = await admin
       .from("alunos")
@@ -121,52 +107,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Cria ou atualiza a conta de autenticação no Supabase Auth (auth.users)
-    let authUserId: string;
-    const { data: authCreated, error: authErr } = await admin.auth.admin.createUser({
-      email: emailLimpo,
-      password: senhaLimpa,
-      email_confirm: true,
-      user_metadata: {
-        nome_completo: nomeCompleto.trim(),
-        role: "aluno",
-      },
-    });
+    // 2. Verifica se já existe perfil para este e-mail (ex.: vindo de convite ou cadastro anterior)
+    const { data: perfilExistente } = await admin
+      .from("perfis")
+      .select("id")
+      .eq("email", emailLimpo)
+      .maybeSingle();
 
-    if (authErr) {
-      // Se o usuário já existir no auth.users (ex: tentativa anterior), atualiza a senha
-      if (authErr.message?.toLowerCase().includes("already registered") || authErr.message?.toLowerCase().includes("already exists")) {
-        const { data: listData } = await admin.auth.admin.listUsers();
-        const found = listData?.users?.find((u) => u.email?.toLowerCase() === emailLimpo);
-        if (found) {
-          authUserId = found.id;
-          await admin.auth.admin.updateUserById(authUserId, {
-            password: senhaLimpa,
-            user_metadata: { nome_completo: nomeCompleto.trim(), role: "aluno" },
-          });
-        } else {
-          return NextResponse.json(
-            { success: false, error: `Erro no serviço de autenticação: ${authErr.message}` },
-            { status: 400 }
-          );
-        }
-      } else {
-        return NextResponse.json(
-          { success: false, error: `Falha ao criar credenciais de login: ${authErr.message}` },
-          { status: 400 }
-        );
-      }
-    } else {
-      authUserId = authCreated.user.id;
-    }
+    const perfilId = perfilExistente?.id || null;
 
-    // 3. Insere o aluno na tabela public.alunos com o perfil_id vinculado
+    // 3. O cadastro administrativo cria estritamente a ficha pedagógica do aluno.
+    // A conta Auth NÃO é criada com senha aleatória. Ela deve surgir pelo autocadastro
+    // ou por convite seguro.
     const alunoId = crypto.randomUUID();
     const { data: novoAluno, error: alunoInsertErr } = await admin
       .from("alunos")
       .insert({
         id: alunoId,
-        perfil_id: authUserId,
+        perfil_id: perfilId,
         nome_completo: nomeCompleto.trim(),
         email: emailLimpo,
         telefone: telefone ? String(telefone).trim() : null,
@@ -192,30 +150,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 4. Garante que a tabela public.perfis tenha o perfil ativo como aluno e com o aluno_id vinculado
-    await admin
-      .from("perfis")
-      .upsert({
-        id: authUserId,
-        email: emailLimpo,
-        nome_completo: nomeCompleto.trim(),
-        role: "aluno",
-        status: status || "ativo",
-        aluno_id: alunoId,
-        telefone: telefone ? String(telefone).trim() : null,
-      });
-
-    // 5. Registra em acessos_usuarios para auditoria e controle de acessos
-    await admin
-      .from("acessos_usuarios")
-      .upsert({
-        usuario_id: authUserId,
-        tipo: "aluno",
-        email: emailLimpo,
-        nome: nomeCompleto.trim(),
-        status_acesso: "ativo",
-        aluno_id: alunoId,
-      }, { onConflict: "usuario_id" });
+    // 4. Se o perfil já existia, vincula o aluno_id ao perfil
+    if (perfilId) {
+      await admin
+        .from("perfis")
+        .update({ aluno_id: alunoId })
+        .eq("id", perfilId);
+    }
 
     // 6. Se houver observações pedagógicas, salva na tabela de dados confidenciais
     if (observacoesPedagogicas && String(observacoesPedagogicas).trim()) {
