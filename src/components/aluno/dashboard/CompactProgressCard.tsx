@@ -20,7 +20,7 @@ export function CompactProgressCard({
   const percentualLimpo = Math.min(Math.max(Math.round(percentual), 0), 100);
 
   return (
-    <div className="rounded-[14px] border border-[#DDDDE5] bg-white p-5 sm:p-6 shadow-xs font-sans">
+    <div className="rounded-2xl border border-[#DDDDE5] bg-white p-5 sm:p-6 shadow-xs font-sans">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
         <div>
           <div className="flex items-center gap-1.5 text-xs text-[#60708F] font-semibold mb-1">

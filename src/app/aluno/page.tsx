@@ -7,6 +7,7 @@ import { MobileNextActionCard } from "@/components/aluno/dashboard/MobileNextAct
 import { CompactProgressCard } from "@/components/aluno/dashboard/CompactProgressCard";
 import { CompactAvaliacaoPendenteCard } from "@/components/aluno/dashboard/CompactAvaliacaoPendenteCard";
 import { CompactPraticaRecomendadaCard } from "@/components/aluno/dashboard/CompactPraticaRecomendadaCard";
+import { AlunoQuickActionsStrip } from "@/components/aluno/dashboard/AlunoQuickActionsStrip";
 import {
   DashboardContextNotification,
   ContextNotificationData,
@@ -147,10 +148,20 @@ export default async function AlunoDashboardPage() {
         <DashboardContextNotification notificacao={notificacaoContextual} />
       )}
 
-      {/* 2. Saudação Compacta */}
+      {/* 2. Saudação Compacta + Pills de Status Estilo App */}
       <StudentDashboardGreeting
         nomeAluno={identity ? identity.nomeCompleto : data.aluno.name}
         totalAcoesHoje={acoesPlano.length}
+        sequenciaDias={data.flashcardsResumo?.sequenciaDias || 0}
+        percentualJornada={
+          data.progressoJornada?.percentualConclusaoModulo ?? data.aluno.journeyProgress
+        }
+      />
+
+      {/* 2.0. Faixa de Acesso Rápido (Carrossel no Mobile / Grid 4 Colunas no Desktop) */}
+      <AlunoQuickActionsStrip
+        totalPraticasPendentes={totalPraticasPendentes}
+        revisoesFlashcards={data.flashcardsResumo?.totalParaRevisarHoje || 0}
       />
 
       {/* 2.1. Card Pós-Aula: Como foi sua aula? (Pendente de avaliação) */}

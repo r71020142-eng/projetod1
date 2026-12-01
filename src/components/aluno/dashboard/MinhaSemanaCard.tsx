@@ -19,7 +19,7 @@ export function MinhaSemanaCard({
   const diasComPratica = dias ? dias.filter((d) => d.minutos > 0).length : 0;
 
   return (
-    <div className="bg-white rounded-[14px] border border-[#DDDDE5] p-5 sm:p-6 shadow-xs relative overflow-hidden group">
+    <div className="bg-white rounded-3xl border border-[#DDDDE5] p-5 sm:p-6 shadow-xs relative overflow-hidden group">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         {/* Lado Esquerdo: Métricas Principais da Semana */}
         <div className="flex-1 min-w-0">
@@ -31,11 +31,11 @@ export function MinhaSemanaCard({
           </div>
 
           <h2 className="font-serif text-base sm:text-lg font-bold text-[#07132E] leading-snug">
-            Dedicação no Método Paulo
+            Dedicação na Juno Academy
           </h2>
 
-          <div className="grid grid-cols-3 gap-3 mt-4">
-            <div className="p-3 rounded-[10px] bg-[#FAF8F3] border border-[#DDDDE5]">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-4">
+            <div className="p-2.5 sm:p-3 rounded-2xl bg-[#FAF8F3] border border-[#DDDDE5]">
               <div className="flex items-center gap-1.5 text-xs text-[#60708F] font-semibold mb-1">
                 <Clock className="w-3.5 h-3.5 text-[#5B2FE8]" />
                 <span>Tempo dedicado</span>

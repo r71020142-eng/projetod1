@@ -115,11 +115,11 @@ export default function AlunoJornadaPage() {
         />
       )}
 
-      {/* Quick Action Navigation Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+      {/* Quick Action Navigation: Carrossel Horizontal no Mobile / Grid 3 Colunas no Desktop */}
+      <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 sm:gap-4 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <Link
           href="/aluno/avaliacoes"
-          className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-purple-300 hover:shadow-card-hover transition-all flex flex-col justify-between space-y-3 group"
+          className="snap-start shrink-0 min-w-[260px] sm:min-w-0 p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-purple-300 hover:shadow-card-hover transition-all active:scale-[0.98] flex flex-col justify-between space-y-3 group"
         >
           <div className="space-y-2">
             <div className="h-10 w-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center">
@@ -140,7 +140,7 @@ export default function AlunoJornadaPage() {
 
         <Link
           href="/aluno/self-presentation"
-          className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-purple-300 hover:shadow-card-hover transition-all flex flex-col justify-between space-y-3 group"
+          className="snap-start shrink-0 min-w-[260px] sm:min-w-0 p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-purple-300 hover:shadow-card-hover transition-all active:scale-[0.98] flex flex-col justify-between space-y-3 group"
         >
           <div className="space-y-2">
             <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
@@ -150,7 +150,7 @@ export default function AlunoJornadaPage() {
               Self Presentation
             </h3>
             <p className="text-xs text-slate-500 leading-relaxed">
-              O rito central de fluência oral do Método Paulo, avaliado manualmente pelo seu professor.
+              Seu marco de fluência oral na Juno Academy, avaliado diretamente pelo seu professor.
             </p>
           </div>
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 group-hover:translate-x-0.5 transition-transform">
@@ -161,7 +161,7 @@ export default function AlunoJornadaPage() {
 
         <Link
           href="/aluno/aulas"
-          className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-purple-300 hover:shadow-card-hover transition-all flex flex-col justify-between space-y-3 group"
+          className="snap-start shrink-0 min-w-[260px] sm:min-w-0 p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:border-purple-300 hover:shadow-card-hover transition-all active:scale-[0.98] flex flex-col justify-between space-y-3 group"
         >
           <div className="space-y-2">
             <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">

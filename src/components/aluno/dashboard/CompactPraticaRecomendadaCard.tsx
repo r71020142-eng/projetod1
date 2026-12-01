@@ -24,13 +24,13 @@ export function CompactPraticaRecomendadaCard({
   }
 
   return (
-    <div className="bg-card border-2 border-primary/20 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-      <div className="space-y-1">
-        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+    <div className="bg-white border border-[#5B2FE8]/20 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative overflow-hidden">
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#5B2FE8]">
           <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Prática recomendada para você</span>
           {sequenciaDias > 1 && (
-            <span className="text-[10px] bg-amber-500/10 text-amber-600 px-2 py-0.5 rounded-full font-semibold">
+            <span className="text-[10px] bg-amber-500/10 text-amber-700 px-2 py-0.5 rounded-full font-semibold">
               🔥 {sequenciaDias} dias seguidos
             </span>
           )}
@@ -39,24 +39,24 @@ export function CompactPraticaRecomendadaCard({
         {atividade ? (
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-primary/10 text-primary">
+              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#5B2FE8]/10 text-[#5B2FE8]">
                 {atividade.nivel}
               </span>
-              <span className="text-xs text-muted-foreground font-medium">
+              <span className="text-xs text-[#60708F] font-medium">
                 {atividade.categoria}
               </span>
             </div>
-            <h4 className="font-bold text-sm text-foreground line-clamp-1 mt-0.5">
+            <h4 className="font-bold text-sm sm:text-base text-[#07132E] line-clamp-1 mt-1">
               {atividade.titulo}
             </h4>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-[#60708F]">
             Você tem {totalPendentes} atividade(s) pendente(s) na biblioteca.
           </p>
         )}
 
-        <div className="text-[11px] text-muted-foreground flex items-center gap-3 pt-0.5">
+        <div className="text-[11px] text-[#60708F] flex items-center gap-3 pt-0.5">
           <span>{totalPendentes} prática(s) pendente(s)</span>
           {atividade?.tempoEstimadoMinutos && (
             <span className="flex items-center gap-1">
@@ -70,7 +70,7 @@ export function CompactPraticaRecomendadaCard({
       <div className="shrink-0 w-full sm:w-auto">
         <Link
           href={atividade ? `/aluno/atividades/${atividade.id}` : "/aluno/atividades"}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-lg transition-colors shadow-sm min-h-[40px] w-full sm:w-auto"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#5B2FE8] hover:bg-[#7047F5] text-white text-xs font-bold rounded-xl transition-all shadow-xs min-h-[44px] w-full sm:w-auto active:scale-[0.98]"
         >
           Continuar Praticando
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

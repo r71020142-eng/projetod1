@@ -21,7 +21,7 @@ interface CompactNextClassCardProps {
 export function CompactNextClassCard({ aula }: CompactNextClassCardProps) {
   if (!aula) {
     return (
-      <div className="rounded-[14px] border border-[#DDDDE5] bg-white shadow-xs overflow-hidden flex flex-col justify-between h-full min-h-[300px] max-h-[340px] relative before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1.5 before:bg-[#D79A24] before:z-20">
+      <div className="rounded-2xl border border-[#DDDDE5] bg-white shadow-xs overflow-hidden flex flex-col justify-between h-full min-h-[280px] sm:min-h-[300px] max-h-[340px] relative before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1.5 before:bg-[#D79A24] before:z-20">
         <div className="p-6 bg-[#06142C] text-white flex-1 flex flex-col justify-center">
           <div className="flex items-center gap-2 mb-2">
             <Video className="w-3.5 h-3.5 text-[#EDB84E]" aria-hidden="true" />
@@ -39,7 +39,7 @@ export function CompactNextClassCard({ aula }: CompactNextClassCardProps) {
 
         <div className="p-4 bg-[#FAF8F3] border-t border-[#DDDDE5] flex items-center justify-between">
           <span className="text-[11px] text-[#60708F] font-sans">
-            Agenda do Método Paulo
+            Agenda Juno Academy
           </span>
           <Link
             href="/aluno/aulas"
@@ -56,7 +56,7 @@ export function CompactNextClassCard({ aula }: CompactNextClassCardProps) {
   const temLinkZoom = Boolean(aula.meetingUrl && aula.meetingUrl.startsWith("https://"));
 
   return (
-    <div className="rounded-[14px] border border-[#DDDDE5] bg-white shadow-xs overflow-hidden flex flex-col justify-between h-full min-h-[300px] lg:max-h-[340px] relative w-full min-w-0 before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1.5 before:bg-[#D79A24] before:z-20">
+    <div className="rounded-2xl border border-[#DDDDE5] bg-white shadow-xs overflow-hidden flex flex-col justify-between h-full min-h-[280px] sm:min-h-[300px] lg:max-h-[340px] relative w-full min-w-0 before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1.5 before:bg-[#D79A24] before:z-20">
       {/* 1. PARTE SUPERIOR: Background oficial do card de aula */}
       <div className="relative text-white p-5 sm:p-6 overflow-hidden bg-[#06142C] bg-[url('/assets/mtd/mtd-class-card-background.webp')] bg-cover bg-center bg-no-repeat flex-1 flex flex-col justify-between">
         {/* Camada decorativa com mapa-múndi */}
@@ -121,7 +121,7 @@ export function CompactNextClassCard({ aula }: CompactNextClassCardProps) {
                 {aula.professorNome}
               </div>
               <div className="text-[11px] text-[#60708F] truncate">
-                {aula.modulo || "Método Paulo"}
+                {aula.modulo || "Juno Academy"}
               </div>
             </div>
           </div>
