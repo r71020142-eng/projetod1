@@ -79,3 +79,73 @@ body {
     text-wrap: balance;
   }
 }
+
+/* ==========================================================================
+   Juno Student App Design System — Escopo exclusivo /aluno/*
+   ========================================================================== */
+.student-app {
+  --student-navy-950: #07162F;
+  --student-navy-800: #0B2146;
+  --student-violet-600: #6038E8;
+  --student-violet-500: #7047F5;
+  --student-violet-100: #EEE9FF;
+  --student-gold-500: #D5A52E;
+  --student-ivory-50: #F8F6F0;
+  --student-white: #FFFFFF;
+  --student-slate-600: #667085;
+  --student-border: #E7E4DD;
+  --student-success: #16A36A;
+  --student-danger: #D92D20;
+  --student-shadow-card: 0 8px 30px rgba(7, 22, 47, 0.08);
+  --student-shadow-nav: 0 -8px 28px rgba(7, 22, 47, 0.08);
+
+  background-color: var(--student-ivory-50);
+  color: var(--student-navy-950);
+  font-family: var(--font-manrope), var(--font-sans), 'Inter', system-ui, sans-serif;
+}
+
+.student-app .font-serif {
+  font-family: var(--font-manrope), var(--font-sans), 'Inter', system-ui, sans-serif;
+}
+
+.student-today-card {
+  background-color: var(--student-navy-950);
+  background-image:
+    linear-gradient(95deg, rgba(7, 22, 47, 0.94) 0%, rgba(7, 22, 47, 0.84) 48%, rgba(7, 22, 47, 0.34) 100%),
+    url('/assets/juno/aluno/plano-de-hoje-background.webp');
+  background-position: 68% center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  box-shadow: var(--student-shadow-card);
+}
+
+@media (min-width: 768px) {
+  .student-today-card {
+    background-image:
+      linear-gradient(90deg, rgba(7, 22, 47, 0.9) 0%, rgba(7, 22, 47, 0.68) 52%, rgba(7, 22, 47, 0.16) 100%),
+      url('/assets/juno/aluno/plano-de-hoje-background.webp');
+    background-position: center right;
+  }
+}
+
+.student-surface-card {
+  background-color: var(--student-white);
+  border: 1px solid var(--student-border);
+  border-radius: 20px;
+  box-shadow: var(--student-shadow-card);
+}
+
+.student-bottom-nav-shadow {
+  box-shadow: var(--student-shadow-nav);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-app *,
+  .student-app *::before,
+  .student-app *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

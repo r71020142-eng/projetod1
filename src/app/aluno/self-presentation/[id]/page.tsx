@@ -128,20 +128,19 @@ export default function AlunoSelfPresentationDetailPage() {
   const isRascunho = sp.status === "rascunho";
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto animate-in fade-in duration-200">
-      {/* Breadcrumb Navigation */}
-      <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+    <div className="space-y-6 max-w-5xl mx-auto pb-28 animate-in fade-in duration-200">
+      {/* Sticky Header Modo Foco */}
+      <div className="sticky top-0 z-20 -mx-5 sm:-mx-6 px-5 sm:px-6 pt-2 pb-3 bg-[#F8F6F0]/95 backdrop-blur-md border-b border-[#E7E4DD] pwa-safe-top flex items-center justify-between gap-3">
         <Link
           href="/aluno/self-presentation"
-          className="hover:text-purple-600 flex items-center gap-1 transition-colors"
+          className="inline-flex items-center gap-2 min-h-[48px] px-2 -ml-2 text-xs font-bold text-[#07162F] hover:text-[#6038E8] rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Self Presentation
+          <ArrowLeft className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>Self Presentation</span>
         </Link>
-        <span>/</span>
-        <span className="text-slate-400">Minha Apresentação</span>
-        <span>/</span>
-        <span className="text-slate-700 font-semibold truncate max-w-xs">{sp.titulo}</span>
+        <span className="text-xs font-semibold text-[#667085] truncate max-w-[200px] sm:max-w-xs">
+          {sp.titulo}
+        </span>
       </div>
 
       {/* Main Presentation Card */}
@@ -543,6 +542,20 @@ export default function AlunoSelfPresentationDetailPage() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* CTA fixo no rodapé no Modo Foco quando editável */}
+      {(isReenvio || isRascunho) && (
+        <div className="sticky bottom-0 z-20 -mx-5 sm:mx-0 px-5 sm:px-6 py-3.5 bg-white/95 backdrop-blur-md border-t border-[#E7E4DD] sm:border sm:rounded-3xl shadow-[0_-8px_24px_rgba(7,22,47,0.06)] pwa-safe-bottom flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => setModalEditOpen(true)}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-2xl bg-[#6038E8] hover:bg-[#7047F5] text-white text-sm font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
+          >
+            <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>{isReenvio ? "Gravar e Enviar Nova Versão" : "Continuar Rascunho"}</span>
+          </button>
         </div>
       )}
 

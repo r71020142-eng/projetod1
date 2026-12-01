@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Sparkles, Layers, Video, FileText, ChevronRight } from "lucide-react";
+import { BookOpen, Layers, Video, FileText, ChevronRight } from "lucide-react";
 
 interface AlunoQuickActionsStripProps {
   totalPraticasPendentes?: number;
@@ -26,7 +26,7 @@ export function AlunoQuickActionsStrip({
           ? `${totalPraticasPendentes} pendente${totalPraticasPendentes > 1 ? "s" : ""}`
           : "Atividades",
       href: "/aluno/atividades",
-      icon: Sparkles,
+      icon: BookOpen,
       iconBg: "bg-[#5B2FE8]/10 text-[#5B2FE8]",
       badge: totalPraticasPendentes > 0 ? totalPraticasPendentes : undefined,
     },

@@ -8,7 +8,7 @@ import {
   Search,
   ChevronRight,
   Info,
-  Sparkles,
+  BookOpenCheck,
   Paperclip,
 } from "lucide-react";
 import {
@@ -151,7 +151,7 @@ export default function AlunoMateriaisPage() {
           href="/aluno/exercicios"
           className="flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-purple-700 hover:text-purple-900 bg-purple-50/70 rounded-t-lg whitespace-nowrap transition-colors"
         >
-          <Sparkles className="h-4 w-4 text-purple-600" />
+          <BookOpenCheck className="h-4 w-4 text-[#6038E8]" strokeWidth={1.75} aria-hidden="true" />
           <span>Exercícios Interativos</span>
         </Link>
       </div>
@@ -163,7 +163,7 @@ export default function AlunoMateriaisPage() {
             Biblioteca de Materiais
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Apostilas, PDFs de aula, áudios e conteúdos complementares do Método Paulo
+            Apostilas, PDFs de aula, áudios e conteúdos complementares da Juno Academy
           </p>
         </div>
 

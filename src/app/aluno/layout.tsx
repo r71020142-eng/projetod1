@@ -1,7 +1,15 @@
 import React from "react";
+import { Manrope } from "next/font/google";
 import { getServerIdentity } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { AlunoLayoutClient } from "./AlunoLayoutClient";
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-manrope",
+  display: "swap",
+});
 
 /**
  * Layout do Aluno Server Component (SSR).
@@ -35,8 +43,10 @@ export default async function AlunoLayout({
   }
 
   return (
-    <AlunoLayoutClient identity={identity} isAuthTest={false}>
-      {children}
-    </AlunoLayoutClient>
+    <div className={`${manrope.variable} student-app min-h-screen`}>
+      <AlunoLayoutClient identity={identity} isAuthTest={false}>
+        {children}
+      </AlunoLayoutClient>
+    </div>
   );
 }

@@ -14,7 +14,7 @@ import {
   VolumeX,
   AlertTriangle,
   Award,
-  Sparkles,
+  Lightbulb,
   ArrowRight,
   Info,
 } from "lucide-react";
@@ -360,12 +360,12 @@ export default function DetalheAtividadePage() {
           )}
 
           {atividade.dicaPedagogica && (
-            <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-5 shadow-sm space-y-2">
-              <h3 className="font-bold text-sm text-amber-900 dark:text-amber-200 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            <div className="bg-amber-50 border border-amber-300 rounded-xl p-5 shadow-sm space-y-2">
+              <h3 className="font-bold text-sm text-amber-950 flex items-center gap-2">
+                <Lightbulb className="w-4 h-4 text-amber-700" strokeWidth={1.75} aria-hidden="true" />
                 Dica do Professor
               </h3>
-              <p className="text-xs sm:text-sm text-amber-800 dark:text-amber-300 leading-relaxed whitespace-pre-line">
+              <p className="text-xs sm:text-sm text-amber-900 leading-relaxed whitespace-pre-line">
                 {atividade.dicaPedagogica}
               </p>
             </div>
@@ -377,7 +377,7 @@ export default function DetalheAtividadePage() {
       {atividade.vocabularioDestacado && atividade.vocabularioDestacado.length > 0 && (
         <div className="bg-card border border-border rounded-xl p-6 shadow-sm space-y-3">
           <h2 className="font-bold text-base text-foreground flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" />
+            <BookOpen className="w-4 h-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
             Vocabulário em Destaque
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
