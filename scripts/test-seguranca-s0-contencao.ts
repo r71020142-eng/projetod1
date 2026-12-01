@@ -297,7 +297,7 @@ async function runTestSuite() {
     const { data: rayCheck, error: rayErr } = await supabaseAdmin
       .from("perfis")
       .select("id, email, nome_completo, role, status")
-      .ilike("nome_completo", "%Ray Pires%")
+      .eq("email", "r71020142@gmail.com")
       .single();
     assert(!rayErr, `Erro ao consultar Ray Pires: ${rayErr?.message}`);
     assert.strictEqual(rayCheck.role, "admin", "Ray Pires deve permanecer admin");

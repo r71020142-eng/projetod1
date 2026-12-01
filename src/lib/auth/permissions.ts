@@ -60,8 +60,24 @@ export function getDefaultDashboardForRole(role: UserRole): string {
 
 /**
  * Avalia se o caminho requisitado é permitido para o papel do usuário autenticado.
+ * Usuários mestres (isMaster = true) possuem acesso livre entre /admin, /professor e /aluno.
  */
-export function isRouteAllowedForRole(pathname: string, role: UserRole): boolean {
+export function isRouteAllowedForRole(
+  pathname: string,
+  role: UserRole,
+  isMaster = false
+): boolean {
+  if (isMaster) {
+    return (
+      pathname === "/admin" ||
+      pathname.startsWith("/admin/") ||
+      pathname === "/professor" ||
+      pathname.startsWith("/professor/") ||
+      pathname === "/aluno" ||
+      pathname.startsWith("/aluno/")
+    );
+  }
+
   if (role === "admin") {
     // Administrador acessa todas as rotas administrativas
     if (pathname.startsWith("/admin")) {

@@ -28,8 +28,8 @@ export default async function AlunoLayout({
     if (identity.status !== "ativo") {
       redirect(`/acesso-negado?motivo=${identity.status}`);
     }
-    // Administrador ou professor tentando acessar o portal do aluno sem impersonação formal
-    if (identity.role !== "aluno") {
+    // Administrador ou professor tentando acessar o portal do aluno sem impersonação formal (exceto Usuário Mestre)
+    if (identity.role !== "aluno" && !identity.isMaster) {
       redirect("/acesso-negado?motivo=permissao_insuficiente");
     }
   }

@@ -48,19 +48,29 @@ export async function loginAction(
   });
 
   if (error || !data.user) {
+    const msg = error?.message?.toLowerCase() || "";
+    if (msg.includes("email not confirmed")) {
+      return {
+        error:
+          "Seu e-mail ainda não foi confirmado ou seu cadastro está aguardando aprovação da coordenação.",
+      };
+    }
     return {
       error: "E-mail ou senha incorretos. Verifique os dados e tente novamente.",
     };
   }
 
-  // Consulta o perfil para validar role e status no banco de dados
+  // Consulta o perfil para validar role, status e privilégio mestre no banco de dados
   const { data: profile } = await supabase
     .from("perfis")
-    .select("role, status")
+    .select("role, status, is_master")
     .eq("id", data.user.id)
     .single();
 
   if (profile?.status !== "ativo") {
+    if (profile?.status === "inativo" && profile?.role === "aluno") {
+      redirect("/aguardando-aprovacao");
+    }
     // Encerra a sessão imediatamente em caso de conta inativa/bloqueada
     await supabase.auth.signOut();
     return {
@@ -70,10 +80,11 @@ export async function loginAction(
   }
 
   const role = (profile?.role as UserRole) || "aluno";
+  const isMaster = Boolean((profile as { is_master?: boolean } | null)?.is_master);
   const safeNext = sanitizeNextPath(rawNext);
 
   let targetUrl = getDefaultDashboardForRole(role);
-  if (safeNext && isRouteAllowedForRole(safeNext, role)) {
+  if (safeNext && isRouteAllowedForRole(safeNext, role, isMaster)) {
     targetUrl = safeNext;
   }
 

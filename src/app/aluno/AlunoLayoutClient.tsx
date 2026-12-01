@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { AlunoSidebar } from "@/components/layout/AlunoSidebar";
+import { MasterPanelSwitcher } from "@/components/layout/MasterPanelSwitcher";
 import { UserIdentity } from "@/lib/auth/session";
 
 const AlunoIdentityContext = createContext<UserIdentity | null>(null);
@@ -61,6 +62,9 @@ export function AlunoLayoutClient({
             <div className="w-full max-w-[1360px] mx-auto min-w-0">{children}</div>
           </main>
         </div>
+
+        {/* Seletor flutuante exclusivo para Usuário Mestre */}
+        <MasterPanelSwitcher isMaster={identity.isMaster} />
       </div>
     </AlunoIdentityContext.Provider>
   );

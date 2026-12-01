@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState } from "react";
 import { ProfessorSidebar } from "@/components/layout/ProfessorSidebar";
 import { ProfessorHeader } from "@/components/layout/ProfessorHeader";
+import { MasterPanelSwitcher } from "@/components/layout/MasterPanelSwitcher";
 import { UserIdentity } from "@/lib/auth/session";
 
 const ProfessorIdentityContext = createContext<UserIdentity | null>(null);
@@ -57,6 +58,9 @@ export function ProfessorLayoutClient({
             <div className="max-w-7xl mx-auto min-w-0">{children}</div>
           </main>
         </div>
+
+        {/* Seletor flutuante exclusivo para Usuário Mestre */}
+        <MasterPanelSwitcher isMaster={identity.isMaster} />
       </div>
     </ProfessorIdentityContext.Provider>
   );

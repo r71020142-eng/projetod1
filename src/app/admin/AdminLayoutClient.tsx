@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { AdminSidebar } from "@/components/layout/AdminSidebar";
 import { DemoRoleSwitcher } from "@/components/layout/DemoRoleSwitcher";
+import { MasterPanelSwitcher } from "@/components/layout/MasterPanelSwitcher";
 import { UserIdentity } from "@/lib/auth/session";
 
 const AdminIdentityContext = createContext<UserIdentity | null>(null);
@@ -59,6 +60,9 @@ export function AdminLayoutClient({
 
         {/* Floating Demo Viewport Switcher - Exibido EXCLUSIVAMENTE em modo demo */}
         {!identity.isRealAuth && <DemoRoleSwitcher variant="floating" />}
+
+        {/* Seletor flutuante exclusivo para Usuário Mestre */}
+        <MasterPanelSwitcher isMaster={identity.isMaster} />
       </div>
     </AdminIdentityContext.Provider>
   );

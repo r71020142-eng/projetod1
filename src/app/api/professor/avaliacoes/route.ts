@@ -35,14 +35,15 @@ export async function GET() {
       return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
     }
 
-    // Valida perfil e papel do professor
+    // Valida perfil e papel do professor (ou Usuário Mestre)
     const { data: profile } = await supabase
       .from("perfis")
-      .select("id, role, status")
+      .select("id, role, status, is_master")
       .eq("id", user.id)
       .single();
 
-    if (!profile || profile.role !== "professor" || profile.status !== "ativo") {
+    const isMaster = Boolean((profile as { is_master?: boolean } | null)?.is_master);
+    if (!profile || (profile.role !== "professor" && !isMaster) || profile.status !== "ativo") {
       return NextResponse.json(
         { error: "Acesso restrito a professores ativos" },
         { status: 403 }

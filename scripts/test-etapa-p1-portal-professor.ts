@@ -442,7 +442,7 @@ async function runP1TestSuite() {
     const { data: ray, error } = await supabaseAdmin
       .from("perfis")
       .select("id, email, role, status, nome_completo")
-      .or("email.eq.r71020142@gmail.com,nome_completo.ilike.%Ray Pires%")
+      .eq("email", "r71020142@gmail.com")
       .limit(1);
 
     assert.ifError(error);

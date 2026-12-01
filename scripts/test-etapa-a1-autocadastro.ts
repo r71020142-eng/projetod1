@@ -420,7 +420,7 @@ async function runTestSuite() {
     const { data: rayPires, error: rayErr } = await supabaseAdmin
       .from("perfis")
       .select("id, email, nome_completo, role, status")
-      .ilike("nome_completo", "%Ray Pires%")
+      .eq("email", "r71020142@gmail.com")
       .single();
 
     assert.ifError(rayErr);

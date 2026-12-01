@@ -139,10 +139,10 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    // Caso 2: Usuário autenticado -> consulta papel e status em public.perfis
+    // Caso 2: Usuário autenticado -> consulta papel, status e is_master em public.perfis
     const { data: profile, error } = await supabase
       .from("perfis")
-      .select("role, status")
+      .select("role, status, is_master")
       .eq("id", user.id)
       .single();
 
@@ -168,9 +168,10 @@ export async function updateSession(request: NextRequest) {
     }
 
     const role = profile.role as UserRole;
+    const isMaster = Boolean((profile as { is_master?: boolean }).is_master);
 
     // Verificação estrita de controle de acesso por papel (RBAC)
-    if (!isRouteAllowedForRole(pathname, role)) {
+    if (!isRouteAllowedForRole(pathname, role, isMaster)) {
       const deniedUrl = request.nextUrl.clone();
       deniedUrl.pathname = "/acesso-negado";
       deniedUrl.searchParams.set("motivo", "permissao_insuficiente");

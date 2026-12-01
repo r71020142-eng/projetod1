@@ -28,9 +28,8 @@ export default async function ProfessorLayout({
     redirect(`/acesso-negado?motivo=${identity.status}`);
   }
 
-  // Validação estrita de autorização: apenas professores ativos têm acesso a /professor/*
-  // Administradores e alunos não devem acessar o portal do professor
-  if (identity.isRealAuth && identity.role !== "professor") {
+  // Validação estrita de autorização: apenas professores ativos ou usuário mestre têm acesso a /professor/*
+  if (identity.isRealAuth && identity.role !== "professor" && !identity.isMaster) {
     redirect("/acesso-negado?motivo=permissao_insuficiente");
   }
 

@@ -12,6 +12,7 @@ export interface UserIdentity {
   avatarUrl: string | null;
   initials: string;
   isRealAuth: boolean;
+  isMaster?: boolean;
   alunoId: string | null;
   professorId: string | null;
 }
@@ -133,7 +134,7 @@ export async function getServerIdentity(
     // 2.2. Consulta o perfil correspondente na tabela public.perfis
     const { data: profile, error: profileError } = await supabase
       .from("perfis")
-      .select("id, email, nome_completo, role, status, avatar_url, telefone, aluno_id, professor_id")
+      .select("id, email, nome_completo, role, status, is_master, avatar_url, telefone, aluno_id, professor_id")
       .eq("id", user.id)
       .single();
 
@@ -146,6 +147,7 @@ export async function getServerIdentity(
       profile.nome_completo ||
       (email ? email.split("@")[0] : "Usuário");
     const role = (profile.role as UserRole) || "aluno";
+    const isMaster = Boolean((profile as { is_master?: boolean }).is_master);
     const status = (profile.status as ProfileStatus) || "ativo";
     const avatarUrl = profile.avatar_url || null;
     const initials = extractInitials(nomeCompleto);
@@ -156,7 +158,7 @@ export async function getServerIdentity(
     let alunoId: string | null = null;
     let professorId: string | null = null;
 
-    if (role === "aluno") {
+    if (role === "aluno" || isMaster) {
       const { data: alunoRow } = await supabase
         .from("alunos")
         .select("id")
@@ -168,7 +170,9 @@ export async function getServerIdentity(
       } else if (profile.aluno_id) {
         alunoId = profile.aluno_id;
       }
-    } else if (role === "professor") {
+    }
+
+    if (role === "professor" || isMaster) {
       const { data: profRow } = await supabase
         .from("professores")
         .select("id")
@@ -182,16 +186,21 @@ export async function getServerIdentity(
       }
     }
 
+    const effectiveRoleLabel = isMaster
+      ? `Mestre (${formatRoleLabel(variant)})`
+      : formatRoleLabel(role);
+
     return {
       id: profile.id,
       email,
       nomeCompleto,
       role,
-      roleLabel: formatRoleLabel(role),
+      roleLabel: effectiveRoleLabel,
       status,
       avatarUrl,
       initials,
       isRealAuth: true,
+      isMaster,
       alunoId,
       professorId,
     };
