@@ -45,13 +45,13 @@ export default function EsqueciSenhaPage() {
       <div className="relative z-10 w-full max-w-md">
         <div className="bg-[#161426]/90 border border-white/10 rounded-3xl p-8 sm:p-10 shadow-2xl backdrop-blur-xl">
           <div className="flex flex-col items-center text-center mb-8">
-            <div className="w-14 h-14 rounded-2xl bg-[#1F1B38] border border-[#D4AF37]/30 flex items-center justify-center mb-4 shadow-inner">
+            <div className="w-14 h-14 rounded-2xl bg-[#080a19] border border-[#EDB84E]/30 p-1.5 flex items-center justify-center mb-4 shadow-xl overflow-hidden">
               <Image
-                src="/assets/mtd/mtd-logo-mark.svg"
-                alt="Logo Método Paulo"
-                width={32}
-                height={32}
-                className="w-8 h-8 object-contain"
+                src="/assets/logo/juno-logo.png"
+                alt="Logo Juno Academy"
+                width={48}
+                height={48}
+                className="w-full h-full object-contain"
                 priority
               />
             </div>

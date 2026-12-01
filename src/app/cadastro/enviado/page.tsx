@@ -14,21 +14,19 @@ export default function CadastroEnviadoPage() {
         {/* Cabeçalho */}
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-3 group">
-            <div className="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 p-2 shadow-xl flex items-center justify-center group-hover:border-amber-400/40 transition">
+            <div className="w-14 h-14 rounded-2xl bg-[#080a19] border border-[#EDB84E]/30 p-1.5 shadow-xl overflow-hidden flex items-center justify-center group-hover:border-amber-400/50 transition">
               <Image
-                src="/icons/icon-192x192.png"
+                src="/assets/logo/juno-logo.png"
                 alt="Juno Academy"
-                width={48}
-                height={48}
+                width={56}
+                height={56}
                 className="w-full h-full object-contain"
+                priority
               />
             </div>
             <div className="text-left">
               <span className="text-2xl font-bold tracking-tight text-white block">
                 JUNO <span className="text-amber-400">ACADEMY</span>
-              </span>
-              <span className="text-xs uppercase tracking-widest text-slate-400 font-semibold">
-                Método Paulo
               </span>
             </div>
           </Link>
