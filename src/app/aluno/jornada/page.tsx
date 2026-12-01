@@ -83,7 +83,7 @@ export default function AlunoJornadaPage() {
           Minha Jornada de Fluência
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-          Acompanhamento estruturado do Método Paulo • {aluno ? aluno.nomeCompleto : "Mariana Silva"}
+          Acompanhamento de evolução na Juno Academy • {aluno ? aluno.nomeCompleto : "Aluno"}
         </p>
       </div>
 

@@ -1,8 +1,11 @@
 "use client";
 
 import React, { createContext, useContext, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { AlunoSidebar } from "@/components/layout/AlunoSidebar";
+import { AlunoMobileTopBar } from "@/components/layout/AlunoMobileTopBar";
+import { AlunoBottomNav } from "@/components/layout/AlunoBottomNav";
 import { MasterPanelSwitcher } from "@/components/layout/MasterPanelSwitcher";
 import { UserIdentity } from "@/lib/auth/session";
 
@@ -24,6 +27,10 @@ export function AlunoLayoutClient({
   isAuthTest = false,
 }: AlunoLayoutClientProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const pathname = usePathname();
+  const isImmersiveMode =
+    (pathname.startsWith("/aluno/atividades/") && pathname.endsWith("/realizar")) ||
+    (pathname.startsWith("/aluno/flashcards/") && pathname.endsWith("/estudar"));
 
   return (
     <AlunoIdentityContext.Provider value={identity}>
@@ -34,7 +41,7 @@ export function AlunoLayoutClient({
           aria-hidden="true"
         />
 
-        {/* Aluno Sidebar - Fixed full-height on desktop (294px), drawer on mobile */}
+        {/* Aluno Sidebar - Desktop fixo (294px); oculto no mobile em favor da Bottom Tab Bar */}
         <AlunoSidebar
           isOpenMobile={isMobileMenuOpen}
           onCloseMobile={() => setIsMobileMenuOpen(false)}
@@ -43,8 +50,17 @@ export function AlunoLayoutClient({
 
         {/* Main Content Column offset by desktop sidebar width (294px) */}
         <div className="relative z-10 flex flex-col min-h-screen min-w-0 lg:pl-[294px]">
-          {/* Top Header */}
+          {/* Mobile & PWA Native App Top Bar (< 1024px) */}
+          <AlunoMobileTopBar
+            userName={identity.nomeCompleto}
+            userAvatar={identity.avatarUrl}
+            userInitials={identity.initials}
+            alunoId={identity.alunoId}
+          />
+
+          {/* Desktop Top Header (>= 1024px) */}
           <Header
+            className="hidden lg:block"
             variant="aluno"
             userName={identity.nomeCompleto}
             userRoleLabel={identity.roleLabel}
@@ -58,10 +74,22 @@ export function AlunoLayoutClient({
           />
 
           {/* Page Content */}
-          <main className="student-page-content relative z-10 flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 overflow-x-clip">
+          <main
+            className={`student-page-content relative z-10 flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 overflow-x-clip ${
+              isImmersiveMode ? "pb-6" : "pb-24 lg:pb-8"
+            }`}
+          >
             <div className="w-full max-w-[1360px] mx-auto min-w-0">{children}</div>
           </main>
         </div>
+
+        {/* Mobile & PWA Bottom Navigation Bar + "Mais" Bottom Sheet (< 1024px) */}
+        <AlunoBottomNav
+          userName={identity.nomeCompleto}
+          userEmail={identity.email}
+          userAvatar={identity.avatarUrl}
+          userInitials={identity.initials}
+        />
 
         {/* Seletor flutuante exclusivo para Usuário Mestre */}
         <MasterPanelSwitcher isMaster={identity.isMaster} />

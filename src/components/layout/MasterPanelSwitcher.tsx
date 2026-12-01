@@ -25,11 +25,18 @@ export function MasterPanelSwitcher({ isMaster }: MasterPanelSwitcherProps) {
   const isAdmin = pathname.startsWith("/admin");
   const isProfessor = pathname.startsWith("/professor");
   const isAluno = pathname.startsWith("/aluno");
+  const isAlunoWithBottomNav =
+    isAluno &&
+    !(pathname.startsWith("/aluno/atividades/") && pathname.endsWith("/realizar")) &&
+    !(pathname.startsWith("/aluno/flashcards/") && pathname.endsWith("/estudar"));
 
   return (
     <aside
       aria-label="Alternador de Painéis — Usuário Mestre"
-      className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-slate-950/95 px-3 py-2 text-xs text-white shadow-2xl border border-amber-400/40 backdrop-blur-md"
+      className={cn(
+        "fixed right-4 z-50 flex items-center gap-2 rounded-full bg-slate-950/95 px-3 py-2 text-xs text-white shadow-2xl border border-amber-400/40 backdrop-blur-md",
+        isAlunoWithBottomNav ? "bottom-[82px] lg:bottom-4" : "bottom-4"
+      )}
     >
       <span className="flex items-center gap-1.5 font-semibold text-amber-400 pl-1">
         <Crown className="w-3.5 h-3.5 shrink-0" />

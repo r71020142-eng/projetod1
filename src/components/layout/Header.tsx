@@ -20,6 +20,7 @@ interface HeaderProps {
   isAuthTest?: boolean;
   onToggleMobileMenu: () => void;
   isMobileMenuOpen: boolean;
+  className?: string;
 }
 
 export function Header({
@@ -32,6 +33,7 @@ export function Header({
   isRealAuth = false,
   onToggleMobileMenu,
   isMobileMenuOpen,
+  className,
 }: HeaderProps) {
   const { t, locale } = useLanguage();
   const usuarioId = variant === "admin" ? "adm-001" : "alu-001";
@@ -94,7 +96,7 @@ export function Header({
         WebkitTransform: "translateZ(0)",
         transform: "translateZ(0)",
       }}
-      className="sticky top-0 z-30 w-full border-b border-[#E5E2DA] bg-[#FAF8F3]/95 backdrop-blur-md select-none transition-colors pt-[env(safe-area-inset-top,0px)]"
+      className={`sticky top-0 z-30 w-full border-b border-[#E5E2DA] bg-[#FAF8F3]/95 backdrop-blur-md select-none transition-colors pt-[env(safe-area-inset-top,0px)] ${className || ""}`}
     >
       <div className="flex h-16 sm:h-20 w-full items-center justify-between px-4 sm:px-6 lg:px-8 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))]">
         {/* Left side: Mobile Toggle & Brand (on mobile only, since desktop has persistent sidebar) */}
