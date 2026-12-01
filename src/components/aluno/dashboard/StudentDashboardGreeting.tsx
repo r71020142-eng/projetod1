@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Flame } from "lucide-react";
 
@@ -17,27 +17,24 @@ export function StudentDashboardGreeting({
   sequenciaDias = 0,
   percentualJornada = 0,
 }: StudentDashboardGreetingProps) {
-  const { saudacao, primeiroNome, subtitulo } = useMemo(() => {
+  const [saudacao, setSaudacao] = useState("Olá");
+
+  useEffect(() => {
     const hora = new Date().getHours();
-    let s = "Bom dia";
     if (hora >= 12 && hora < 18) {
-      s = "Boa tarde";
+      setSaudacao("Boa tarde");
     } else if (hora >= 18 || hora < 5) {
-      s = "Boa noite";
+      setSaudacao("Boa noite");
+    } else {
+      setSaudacao("Bom dia");
     }
+  }, []);
 
-    const pNome = nomeAluno ? nomeAluno.trim().split(/\s+/)[0] : "Aluno";
-    const sub =
-      totalAcoesHoje > 0
-        ? "Seu próximo passo está pronto."
-        : "Você está em dia com seu plano de estudos.";
-
-    return {
-      saudacao: s,
-      primeiroNome: pNome,
-      subtitulo: sub,
-    };
-  }, [nomeAluno, totalAcoesHoje]);
+  const primeiroNome = nomeAluno ? nomeAluno.trim().split(/\s+/)[0] : "Aluno";
+  const subtitulo =
+    totalAcoesHoje > 0
+      ? "Seu próximo passo está pronto."
+      : "Você está em dia com seu plano de estudos.";
 
   const percentual = Math.min(Math.max(Math.round(percentualJornada), 0), 100);
   const diasLabel =
