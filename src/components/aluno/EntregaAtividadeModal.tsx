@@ -141,14 +141,19 @@ export function EntregaAtividadeModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-entrega-title"
     >
-      <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-2xl bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-100 overflow-hidden sm:my-8 animate-in slide-in-from-bottom-4 sm:fade-in sm:zoom-in-95 duration-200 pb-[env(safe-area-inset-bottom,0px)] max-h-[92dvh] flex flex-col"
+      >
+        <div className="w-10 h-1.5 rounded-full bg-slate-300 mx-auto mt-3 mb-1 sm:hidden shrink-0" aria-hidden="true" />
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-slate-50/50 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100">
               <Send className="h-5 w-5" />
@@ -158,7 +163,7 @@ export function EntregaAtividadeModal({
                 {atividade.titulo}
               </h2>
               <p className="text-xs text-slate-500">
-                Envio de atividade do Método Paulo
+                Envio de atividade • Juno Academy
               </p>
             </div>
           </div>

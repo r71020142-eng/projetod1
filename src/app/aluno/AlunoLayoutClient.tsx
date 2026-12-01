@@ -50,13 +50,15 @@ export function AlunoLayoutClient({
 
         {/* Main Content Column offset by desktop sidebar width (294px) */}
         <div className="relative z-10 flex flex-col min-h-screen min-w-0 lg:pl-[294px]">
-          {/* Mobile & PWA Native App Top Bar (< 1024px) */}
-          <AlunoMobileTopBar
-            userName={identity.nomeCompleto}
-            userAvatar={identity.avatarUrl}
-            userInitials={identity.initials}
-            alunoId={identity.alunoId}
-          />
+          {/* Mobile & PWA Native App Top Bar (< 1024px) - oculta em modo foco */}
+          {!isImmersiveMode && (
+            <AlunoMobileTopBar
+              userName={identity.nomeCompleto}
+              userAvatar={identity.avatarUrl}
+              userInitials={identity.initials}
+              alunoId={identity.alunoId}
+            />
+          )}
 
           {/* Desktop Top Header (>= 1024px) */}
           <Header

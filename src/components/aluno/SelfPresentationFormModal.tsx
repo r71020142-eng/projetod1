@@ -225,10 +225,19 @@ export function SelfPresentationFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto">
-      <div className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-6">
+    <div
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-2xl bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden sm:my-6 pb-[env(safe-area-inset-bottom,0px)] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 max-h-[92dvh] flex flex-col"
+      >
+        <div className="w-10 h-1.5 rounded-full bg-slate-300 mx-auto mt-3 mb-1 sm:hidden shrink-0" aria-hidden="true" />
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-purple-50 via-indigo-50/50 to-white">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-gradient-to-r from-purple-50 via-indigo-50/50 to-white shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-purple-600 text-white shadow-xs">
               <Video className="h-5 w-5" />
@@ -242,7 +251,7 @@ export function SelfPresentationFormModal({
                   : "Nova Self Presentation"}
               </h3>
               <p className="text-[11px] text-slate-500">
-                Método Paulo • Avaliação personalizada da sua produção oral
+                Juno Academy • Avaliação personalizada da sua produção oral
               </p>
             </div>
           </div>

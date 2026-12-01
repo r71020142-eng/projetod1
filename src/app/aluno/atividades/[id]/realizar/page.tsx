@@ -405,10 +405,10 @@ export default function RealizarAtividadeInterativaPage() {
   }
 
   // =========================================================================
-  // TELA DE EXECUÇÃO ATIVA DA ATIVIDADE
+  // TELA DE EXECUÇÃO ATIVA DA ATIVIDADE (MODO FOCO ESTILO APP)
   // =========================================================================
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-20 animate-in fade-in duration-200">
+    <div className="max-w-4xl mx-auto space-y-5 pb-28 sm:pb-12 animate-in fade-in duration-200">
       {/* Link de acessibilidade: pular para a questão */}
       <a
         href="#area-questao"
@@ -417,8 +417,8 @@ export default function RealizarAtividadeInterativaPage() {
         Pular diretamente para as alternativas da questão
       </a>
 
-      {/* Barra Superior Fixa / Contextual */}
-      <div className="bg-card border border-border rounded-xl p-4 shadow-sm space-y-3">
+      {/* Barra Superior Fixa no Mobile/PWA e Integrada no Desktop */}
+      <div className="sticky top-0 z-30 -mx-4 px-4 pt-[max(0.75rem,env(safe-area-inset-top,0px))] pb-3 bg-[#FAF8F3]/95 backdrop-blur-xl border-b border-border/80 sm:static sm:mx-0 sm:bg-card sm:border sm:border-border sm:rounded-2xl sm:p-4 shadow-xs space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             <Link
@@ -569,7 +569,7 @@ export default function RealizarAtividadeInterativaPage() {
 
       {/* Card da Questão Atual */}
       {questaoAtual && (
-        <div id="area-questao" className="bg-card border border-border rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
+        <div id="area-questao" className="bg-card border border-border rounded-2xl p-5 sm:p-8 shadow-xs space-y-6">
           {/* Cabeçalho da Questão */}
           <div className="flex items-center justify-between border-b border-border/60 pb-4">
             <span className="text-xs font-bold uppercase tracking-wider text-primary">
@@ -597,7 +597,7 @@ export default function RealizarAtividadeInterativaPage() {
               return (
                 <label
                   key={alt.id}
-                  className={`flex items-start gap-3.5 p-4 rounded-xl border-2 cursor-pointer transition-all min-h-[52px] select-none ${
+                  className={`flex items-start gap-3.5 p-4 rounded-2xl border-2 cursor-pointer transition-all min-h-[54px] select-none active:scale-[0.985] ${
                     selecionada
                       ? "border-primary bg-primary/10 text-foreground font-semibold shadow-sm"
                       : "border-border hover:border-border/80 hover:bg-muted/40 text-foreground"
@@ -617,81 +617,83 @@ export default function RealizarAtividadeInterativaPage() {
             })}
           </div>
 
-          {/* Mapa de Questões e Navegação */}
-          <div className="pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
+          {/* Mapa de Questões (Pills 1..N) */}
+          <div className="pt-4 border-t border-border/60 flex items-center gap-1.5 flex-wrap justify-center" aria-label="Mapa de navegação das questões">
+            {questoes.map((q, idx) => {
+              const foiRespondida = Boolean(respostas[q.id]);
+              const isCurrent = idx === questaoAtualIndex;
+
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => setQuestaoAtualIndex(idx)}
+                  aria-label={`Ir para questão ${idx + 1}${foiRespondida ? " (respondida)" : " (pendente)"}`}
+                  className={`w-8 h-8 rounded-lg text-xs font-bold transition-all flex items-center justify-center active:scale-95 ${
+                    isCurrent
+                      ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2"
+                      : foiRespondida
+                      ? "bg-primary/20 text-primary border border-primary/30"
+                      : "bg-muted text-muted-foreground border border-border"
+                  }`}
+                >
+                  {idx + 1}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Navegação e Envio: Barra fixa no rodapé no Mobile / Integrada no Desktop */}
+          <div className="fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur-xl border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] shadow-[0_-8px_24px_rgba(7,19,46,0.08)] sm:static sm:bg-transparent sm:backdrop-blur-none sm:shadow-none sm:p-0 sm:pt-5 sm:border-t sm:border-border flex items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setQuestaoAtualIndex((prev) => Math.max(0, prev - 1))}
                 disabled={questaoAtualIndex === 0}
-                className="inline-flex items-center gap-1 px-4 py-2 text-sm font-semibold rounded-lg border border-border bg-card hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-[44px]"
+                className="inline-flex items-center justify-center gap-1 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-border bg-card hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-all min-h-[44px] active:scale-95"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                Anterior
+                <span className="hidden xs:inline sm:inline">Anterior</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setQuestaoAtualIndex((prev) => Math.min(totalQuestoes - 1, prev + 1))}
                 disabled={questaoAtualIndex === totalQuestoes - 1}
-                className="inline-flex items-center gap-1 px-4 py-2 text-sm font-semibold rounded-lg border border-border bg-card hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-[44px]"
+                className="inline-flex items-center justify-center gap-1 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-border bg-card hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-all min-h-[44px] active:scale-95"
               >
-                Próxima
+                <span>Próxima</span>
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Mapa de Questões (Pills 1..N) */}
-            <div className="flex items-center gap-1.5 flex-wrap justify-center" aria-label="Mapa de navegação das questões">
-              {questoes.map((q, idx) => {
-                const foiRespondida = Boolean(respostas[q.id]);
-                const isCurrent = idx === questaoAtualIndex;
-
-                return (
-                  <button
-                    key={q.id}
-                    type="button"
-                    onClick={() => setQuestaoAtualIndex(idx)}
-                    aria-label={`Ir para questão ${idx + 1}${foiRespondida ? " (respondida)" : " (pendente)"}`}
-                    className={`w-8 h-8 rounded-lg text-xs font-bold transition-all flex items-center justify-center ${
-                      isCurrent
-                        ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2"
-                        : foiRespondida
-                        ? "bg-primary/20 text-primary border border-primary/30"
-                        : "bg-muted text-muted-foreground border border-border"
-                    }`}
-                  >
-                    {idx + 1}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Botão de Envio / Finalização */}
-            <div>
-              <button
-                type="button"
-                onClick={() => setModalConfirmacaoOpen(true)}
-                disabled={submitting}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 min-h-[44px] w-full sm:w-auto"
-              >
-                <Send className="w-4 h-4" aria-hidden="true" />
-                Finalizar e Enviar
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setModalConfirmacaoOpen(true)}
+              disabled={submitting}
+              className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 min-h-[44px] active:scale-[0.98]"
+            >
+              <Send className="w-4 h-4" aria-hidden="true" />
+              <span>Finalizar e Enviar</span>
+            </button>
           </div>
         </div>
       )}
 
-      {/* Modal de Confirmação antes do Envio Final */}
+      {/* Modal / Bottom Sheet de Confirmação antes do Envio Final */}
       {modalConfirmacaoOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="titulo-modal-envio"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in"
+          onClick={() => !submitting && setModalConfirmacaoOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in"
         >
-          <div className="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-card border border-border rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:p-6 shadow-xl space-y-4 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+          >
+            <div className="w-10 h-1.5 rounded-full bg-slate-300 mx-auto sm:hidden" aria-hidden="true" />
             <h3 id="titulo-modal-envio" className="text-lg font-bold text-foreground">
               Confirmar envio da atividade?
             </h3>

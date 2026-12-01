@@ -77,18 +77,24 @@ export function TeacherCard({ teacher }: TeacherCardProps) {
         </div>
       </div>
 
-      {/* Message Modal */}
+      {/* Message Modal / Bottom Sheet no Mobile */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          onClick={() => setIsModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4"
           role="dialog"
+          aria-modal="true"
         >
-          <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:p-6 shadow-2xl animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+          >
+            <div className="w-10 h-1.5 rounded-full bg-slate-300 mx-auto mb-3 sm:hidden" aria-hidden="true" />
             <h3 className="text-base font-bold text-slate-900 mb-1">
               Enviar mensagem para {teacher.name}
             </h3>
             <p className="text-xs text-slate-500 mb-4">
-              Canal de comunicação do Método Paulo.
+              Canal de comunicação da Juno Academy.
             </p>
 
             {messageSent ? (
