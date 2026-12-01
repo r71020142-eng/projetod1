@@ -336,38 +336,63 @@ export default function EstudarFlashcardsPage() {
     segundosTimer
   ).padStart(2, "0")}`;
 
+  const progressoPercent =
+    filaEstudo.length > 0
+      ? Math.round(((indiceAtual + 1) / filaEstudo.length) * 100)
+      : 0;
+
   return (
-    <div className="space-y-6 animate-fade-in pb-12">
-      {/* Top Header com Baralho, Cronômetro e Botão Sair */}
-      <div className="flex items-center justify-between border-b border-gray-100 pb-4">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
-            <Layers className="w-5 h-5" />
+    <div className="space-y-6 animate-fade-in pb-16">
+      {/* Top Header Modo Foco com progresso no topo */}
+      <div className="sticky top-0 z-20 -mx-5 sm:-mx-6 px-5 sm:px-6 pt-2 pb-3 bg-[#F8F6F0]/95 backdrop-blur-md border-b border-[#E7E4DD] pwa-safe-top space-y-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 bg-[#EEE9FF] text-[#6038E8] rounded-xl flex items-center justify-center shrink-0">
+              <Layers className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-base font-bold text-[#07162F] truncate">
+                {baralho.nome}
+              </h1>
+              <p className="text-xs text-[#667085]">
+                Modo de Estudo Focado • Juno Academy SRS
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-base font-bold text-gray-900 truncate max-w-xs sm:max-w-md">
-              {baralho.nome}
-            </h1>
-            <p className="text-xs text-gray-400">
-              Modo de Estudo Focado • Método Paulo SRS
-            </p>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="px-3 py-1.5 bg-white border border-[#E7E4DD] rounded-xl font-mono text-xs text-[#07162F] font-bold">
+              {cronometroTexto}
+            </div>
+
+            <Link
+              href={`/aluno/flashcards/${baralho.id}`}
+              className="min-w-[48px] min-h-[48px] flex items-center justify-center text-[#667085] hover:text-[#07162F] rounded-2xl hover:bg-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
+              title="Encerrar sessão e voltar"
+              aria-label="Sair do estudo focado"
+            >
+              <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+            </Link>
           </div>
         </div>
 
-        <div className="flex items-center space-x-3">
-          {/* Cronômetro */}
-          <div className="px-3 py-1 bg-gray-100 rounded-xl font-mono text-xs text-gray-700 font-bold">
-            {cronometroTexto}
-          </div>
-
-          <Link
-            href={`/aluno/flashcards/${baralho.id}`}
-            className="p-2 text-gray-400 hover:text-gray-700 rounded-xl hover:bg-gray-100 transition-colors"
-            title="Encerrar sessão e voltar"
-            aria-label="Sair"
+        <div className="flex items-center gap-3">
+          <div
+            className="flex-1 h-2 bg-[#E7E4DD] rounded-full overflow-hidden"
+            role="progressbar"
+            aria-valuenow={progressoPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`Cartão ${indiceAtual + 1} de ${filaEstudo.length}`}
           >
-            <X className="w-5 h-5" />
-          </Link>
+            <div
+              className="h-full bg-[#6038E8] rounded-full transition-all duration-300"
+              style={{ width: `${progressoPercent}%` }}
+            />
+          </div>
+          <span className="text-xs font-bold text-[#6038E8] tabular-nums shrink-0">
+            {indiceAtual + 1}/{filaEstudo.length}
+          </span>
         </div>
       </div>
 

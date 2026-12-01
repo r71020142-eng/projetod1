@@ -9,7 +9,7 @@ import {
   CheckCircle2,
   Clock,
   ArrowRight,
-  Sparkles,
+  BookOpenCheck,
   History,
   AlertTriangle,
   PlayCircle,
@@ -178,9 +178,9 @@ export default function AlunoAtividadesBibliotecaPage() {
         {/* Alerta Pedagógico Obrigatório sobre Níveis CEFR */}
         <div
           role="note"
-          className="mt-4 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200"
+          className="mt-4 p-3 bg-amber-50 border border-amber-300 rounded-lg flex items-start gap-2.5 text-xs text-amber-950"
         >
-          <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
           <span>
             <strong>Aviso Pedagógico:</strong> Os níveis apresentados são referências pedagógicas operacionais e não representam certificação CEFR oficial.
           </span>
@@ -194,7 +194,7 @@ export default function AlunoAtividadesBibliotecaPage() {
           </div>
           <div className="p-3 bg-muted/40 rounded-lg">
             <span className="text-xs text-muted-foreground block">Pendentes</span>
-            <span className="text-xl font-bold text-amber-600 dark:text-amber-400">{metricas.pendentes}</span>
+            <span className="text-xl font-bold text-amber-700">{metricas.pendentes}</span>
           </div>
           <div className="p-3 bg-muted/40 rounded-lg">
             <span className="text-xs text-muted-foreground block">Concluídas</span>
@@ -266,7 +266,7 @@ export default function AlunoAtividadesBibliotecaPage() {
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Sparkles className="w-4 h-4 text-amber-500" aria-hidden="true" />
+            <BookOpenCheck className="w-4 h-4 text-[#6038E8]" strokeWidth={1.75} aria-hidden="true" />
             Recomendadas para Você
           </button>
           <button
@@ -487,7 +487,7 @@ export default function AlunoAtividadesBibliotecaPage() {
                           Melhor Nota: {atv.melhorNota.toFixed(1)} / 10
                         </span>
                       ) : isEmAndamento ? (
-                        <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
+                        <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
                           <RotateCcw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                           Em andamento
                         </span>

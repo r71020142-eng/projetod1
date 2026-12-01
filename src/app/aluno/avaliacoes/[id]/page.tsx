@@ -358,25 +358,43 @@ export default function AlunoAvaliacaoDetalhePage() {
   const respondidasCount = Object.keys(respostasObjetivas).length;
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-16">
-      {/* Voltar */}
-      <div className="flex items-center justify-between">
-        <Link
-          href="/aluno/avaliacoes"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Voltar para Minhas Avaliações</span>
-        </Link>
-
-        {podeIniciarNova && (
-          <button
-            onClick={handleIniciarTentativa}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-semibold shadow-xs transition"
+    <div className="space-y-6 max-w-4xl mx-auto pb-28">
+      {/* Sticky Top Header Modo Foco */}
+      <div className="sticky top-0 z-20 -mx-5 sm:-mx-6 px-5 sm:px-6 pt-2 pb-3 bg-[#F8F6F0]/95 backdrop-blur-md border-b border-[#E7E4DD] pwa-safe-top space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            href="/aluno/avaliacoes"
+            className="inline-flex items-center gap-2 min-h-[48px] px-2 -ml-2 text-xs font-bold text-[#07162F] hover:text-[#6038E8] rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Nova Tentativa ({concluidas.length + 1} de {avaliacao.maxTentativas})
-          </button>
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>Sair da avaliação</span>
+          </Link>
+
+          {podeIniciarNova && (
+            <button
+              onClick={handleIniciarTentativa}
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#6038E8] text-white hover:bg-[#7047F5] text-xs font-bold shadow-xs transition"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Nova Tentativa ({concluidas.length + 1} de {avaliacao.maxTentativas})
+            </button>
+          )}
+        </div>
+
+        {estaEmAndamento && avaliacao.tipo === "objetiva" && (
+          <div className="flex items-center gap-3">
+            <div className="flex-1 bg-[#E7E4DD] h-2 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-[#6038E8] rounded-full transition-all duration-300"
+                style={{
+                  width: `${totalQuestoes > 0 ? Math.round((respondidasCount / totalQuestoes) * 100) : 0}%`,
+                }}
+              />
+            </div>
+            <span className="text-xs font-bold text-[#6038E8] tabular-nums shrink-0">
+              {respondidasCount}/{totalQuestoes}
+            </span>
+          </div>
         )}
       </div>
 
@@ -536,15 +554,15 @@ export default function AlunoAvaliacaoDetalhePage() {
                 );
               })}
 
-              {/* Botões de Ação */}
-              <div className="p-4 rounded-3xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+              {/* Rodapé fixo respeitando safe area */}
+              <div className="sticky bottom-0 z-20 -mx-5 sm:mx-0 px-5 sm:px-6 py-3.5 bg-white/95 backdrop-blur-md border-t border-[#E7E4DD] sm:border sm:rounded-3xl shadow-[0_-8px_24px_rgba(7,22,47,0.06)] pwa-safe-bottom flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={handleSalvarRascunho}
                   disabled={salvando}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-4 rounded-2xl border border-[#E7E4DD] text-[#07162F] hover:bg-[#F8F6F0] text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
                 >
-                  <Save className="w-3.5 h-3.5" />
+                  <Save className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                   <span>Salvar Rascunho</span>
                 </button>
 
@@ -552,10 +570,10 @@ export default function AlunoAvaliacaoDetalhePage() {
                   type="button"
                   onClick={handleSubmeterObjetiva}
                   disabled={salvando}
-                  className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-6 rounded-2xl bg-[#6038E8] hover:bg-[#7047F5] text-white text-xs sm:text-sm font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Finalizar e Enviar Avaliação</span>
+                  <Send className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Finalizar e Enviar</span>
                 </button>
               </div>
             </div>
@@ -634,15 +652,15 @@ export default function AlunoAvaliacaoDetalhePage() {
                 </div>
               )}
 
-              {/* Botões de Ação */}
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+              {/* Rodapé fixo respeitando safe area */}
+              <div className="sticky bottom-0 z-20 -mx-5 sm:mx-0 px-5 sm:px-6 py-3.5 mt-4 bg-white/95 backdrop-blur-md border-t border-[#E7E4DD] sm:border sm:rounded-3xl shadow-[0_-8px_24px_rgba(7,22,47,0.06)] pwa-safe-bottom flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={handleSalvarRascunho}
                   disabled={salvando}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-4 rounded-2xl border border-[#E7E4DD] text-[#07162F] hover:bg-[#F8F6F0] text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
                 >
-                  <Save className="w-3.5 h-3.5" />
+                  <Save className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                   <span>Salvar Rascunho</span>
                 </button>
 
@@ -650,9 +668,9 @@ export default function AlunoAvaliacaoDetalhePage() {
                   type="button"
                   onClick={handleSubmeterPratica}
                   disabled={salvando}
-                  className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold shadow-sm transition"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-6 rounded-2xl bg-[#6038E8] hover:bg-[#7047F5] text-white text-xs sm:text-sm font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
                 >
-                  <Send className="w-3.5 h-3.5" />
+                  <Send className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                   <span>Enviar para Correção</span>
                 </button>
               </div>

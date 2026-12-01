@@ -12,7 +12,7 @@ import {
   ArrowRight,
   ShieldAlert,
   Award,
-  Sparkles,
+  Route,
 } from "lucide-react";
 
 interface ProgressoJornadaCardProps {
@@ -149,7 +149,7 @@ export function ProgressoJornadaCard({ progresso }: ProgressoJornadaCardProps) {
 
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#5B2FE8]" />
+            <Route className="w-3.5 h-3.5 text-[#6038E8]" strokeWidth={1.75} aria-hidden="true" />
             <span>Trilha de Etapas do Módulo</span>
           </h3>
           <span className="text-[11px] font-semibold text-slate-500">

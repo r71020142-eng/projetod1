@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Sparkles, ArrowRight, Clock } from "lucide-react";
+import { BookOpen, ArrowRight, Clock } from "lucide-react";
 
 interface CompactPraticaRecomendadaProps {
   atividade?: {
@@ -27,7 +27,7 @@ export function CompactPraticaRecomendadaCard({
     <div className="bg-white border border-[#5B2FE8]/20 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative overflow-hidden">
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#5B2FE8]">
-          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+          <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Prática recomendada para você</span>
           {sequenciaDias > 1 && (
             <span className="text-[10px] bg-amber-500/10 text-amber-700 px-2 py-0.5 rounded-full font-semibold">

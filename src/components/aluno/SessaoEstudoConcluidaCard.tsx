@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { SessaoEstudoResumo } from "@/types";
-import { CheckCircle2, RotateCcw, ArrowLeft, Clock, Zap, Target } from "lucide-react";
+import { CheckCircle2, RotateCcw, ArrowLeft, Clock, Flame, Target } from "lucide-react";
 
 interface SessaoEstudoConcluidaCardProps {
   sessao: SessaoEstudoResumo;
@@ -34,7 +34,7 @@ export function SessaoEstudoConcluidaCard({
           Sessão Concluída!
         </span>
         <h2 className="text-2xl font-extrabold text-gray-900">
-          Excelente prática no Método Paulo!
+          Excelente prática na Juno Academy!
         </h2>
         <p className="text-sm text-gray-500">
           Você revisou todos os cartões programados para hoje no baralho{" "}
@@ -62,7 +62,7 @@ export function SessaoEstudoConcluidaCard({
 
         <div className="p-3 bg-emerald-50/70 rounded-2xl border border-emerald-100">
           <div className="flex items-center justify-center text-emerald-500 mb-1">
-            <Zap className="w-4 h-4" />
+            <Flame className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div className="text-xl font-extrabold text-emerald-700">
             {sessao.bons + sessao.faceis}
