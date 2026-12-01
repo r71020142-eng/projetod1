@@ -13,6 +13,7 @@ import {
   Lock,
   User,
   Compass,
+  Smile,
 } from "lucide-react";
 import { PAISES_SUPORTADOS } from "@/lib/auth/phoneValidation";
 
@@ -27,6 +28,13 @@ export default function CadastroAlunoPage() {
   const [dataNascimento, setDataNascimento] = useState("");
   const [objetivoIngles, setObjetivoIngles] = useState("Carreira e Trabalho");
   const [nivelDeclarado, setNivelDeclarado] = useState("nao_sei");
+  const [idade, setIdade] = useState("");
+  const [nacionalidade, setNacionalidade] = useState("");
+  const [profissao, setProfissao] = useState("");
+  const [nivelEscolar, setNivelEscolar] = useState("");
+  const [sobreAluno, setSobreAluno] = useState("");
+  const [interesses, setInteresses] = useState("");
+  const [biografia, setBiografia] = useState("");
   const [senha, setSenha] = useState("");
   const [confirmacaoSenha, setConfirmacaoSenha] = useState("");
   const [mostrarSenha, setMostrarSenha] = useState(false);
@@ -103,6 +111,13 @@ export default function CadastroAlunoPage() {
           dataNascimento: dataNascimento || null,
           objetivoIngles,
           nivelDeclarado: nivelDeclarado === "nao_sei" ? null : nivelDeclarado,
+          idade: idade.trim() ? Number(idade) : null,
+          nacionalidade: nacionalidade.trim() || null,
+          profissao: profissao.trim() || null,
+          nivelEscolar: nivelEscolar.trim() || null,
+          sobreAluno: sobreAluno.trim() || null,
+          interesses: interesses.trim() || null,
+          biografia: biografia.trim() || null,
           senha,
           confirmacaoSenha,
           aceitouTermos,
@@ -252,7 +267,24 @@ export default function CadastroAlunoPage() {
                   id="dataNascimento"
                   type="date"
                   value={dataNascimento}
-                  onChange={(e) => setDataNascimento(e.target.value)}
+                  onChange={(e) => {
+                    const novaData = e.target.value;
+                    setDataNascimento(novaData);
+                    if (novaData && !idade.trim()) {
+                      const nasc = new Date(`${novaData}T00:00:00`);
+                      if (!Number.isNaN(nasc.getTime())) {
+                        const hoje = new Date();
+                        let calc = hoje.getFullYear() - nasc.getFullYear();
+                        const mes = hoje.getMonth() - nasc.getMonth();
+                        if (mes < 0 || (mes === 0 && hoje.getDate() < nasc.getDate())) {
+                          calc--;
+                        }
+                        if (calc >= 1 && calc <= 120) {
+                          setIdade(String(calc));
+                        }
+                      }
+                    }
+                  }}
                   className="w-full sm:w-1/2 bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition text-sm"
                 />
               </div>
@@ -304,7 +336,123 @@ export default function CadastroAlunoPage() {
               </div>
             </div>
 
-            {/* Seção 3: Credenciais de Acesso */}
+            {/* Seção 3: Fale um pouco mais sobre você :) */}
+            <div className="pt-4 border-t border-slate-800/80 space-y-4">
+              <div className="space-y-1">
+                <h2 className="text-sm font-semibold text-amber-400 tracking-wider flex items-center gap-2">
+                  <Smile className="w-4 h-4" /> Fale um pouco mais sobre você :)
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Essas informações ajudam nossos professores a personalizar suas aulas desde o primeiro encontro (campos opcionais).
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="idade" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                    Idade
+                  </label>
+                  <input
+                    id="idade"
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={idade}
+                    onChange={(e) => setIdade(e.target.value)}
+                    placeholder="Ex: 28"
+                    className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="nacionalidade" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                    Nacionalidade
+                  </label>
+                  <input
+                    id="nacionalidade"
+                    type="text"
+                    value={nacionalidade}
+                    onChange={(e) => setNacionalidade(e.target.value)}
+                    placeholder="Ex: Brasileira"
+                    className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="profissao" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                    Profissão
+                  </label>
+                  <input
+                    id="profissao"
+                    type="text"
+                    value={profissao}
+                    onChange={(e) => setProfissao(e.target.value)}
+                    placeholder="Ex: Engenheiro de Software, Médico..."
+                    className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="nivelEscolar" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                    Nível Escolar
+                  </label>
+                  <input
+                    id="nivelEscolar"
+                    type="text"
+                    value={nivelEscolar}
+                    onChange={(e) => setNivelEscolar(e.target.value)}
+                    placeholder="Ex: Ensino Superior, Pós-graduação..."
+                    className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="sobreAluno" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                  Sobre Você
+                </label>
+                <textarea
+                  id="sobreAluno"
+                  rows={2}
+                  value={sobreAluno}
+                  onChange={(e) => setSobreAluno(e.target.value)}
+                  placeholder="Conte um pouco sobre seu momento de vida, rotina de estudos ou experiência prévia com o inglês."
+                  className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="interesses" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                  Interesses
+                </label>
+                <input
+                  id="interesses"
+                  type="text"
+                  value={interesses}
+                  onChange={(e) => setInteresses(e.target.value)}
+                  placeholder="Ex: Viagens, tecnologia, música, negócios, culinária..."
+                  className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="biografia" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                  Biografia
+                </label>
+                <textarea
+                  id="biografia"
+                  rows={2}
+                  value={biografia}
+                  onChange={(e) => setBiografia(e.target.value)}
+                  placeholder="Breve biografia ou trajetória pessoal."
+                  className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition text-sm"
+                />
+              </div>
+            </div>
+
+            {/* Seção 4: Credenciais de Acesso */}
             <div className="pt-4 border-t border-slate-800/80 space-y-4">
               <h2 className="text-sm font-semibold text-amber-400 uppercase tracking-wider flex items-center gap-2">
                 <Lock className="w-4 h-4" /> Crie sua Senha

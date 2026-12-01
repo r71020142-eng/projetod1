@@ -65,6 +65,13 @@ export async function POST(req: NextRequest) {
       dataNascimento,
       objetivoIngles,
       nivelDeclarado,
+      idade,
+      nacionalidade,
+      profissao,
+      nivelEscolar,
+      sobreAluno,
+      interesses,
+      biografia,
       senha,
       confirmacaoSenha,
       aceitouTermos,
@@ -136,6 +143,32 @@ export async function POST(req: NextRequest) {
         { status: 400, headers: NO_CACHE_HEADERS }
       );
     }
+
+    // 4.1. Sanitização dos campos opcionais do perfil pessoal do aluno
+    let idadeNormalizada: number | null = null;
+    if (idade !== undefined && idade !== null && String(idade).trim() !== "") {
+      const parsedIdade = Number(idade);
+      if (!Number.isInteger(parsedIdade) || parsedIdade < 1 || parsedIdade > 120) {
+        return NextResponse.json(
+          { success: false, error: "Informe uma idade válida entre 1 e 120 anos." },
+          { status: 400, headers: NO_CACHE_HEADERS }
+        );
+      }
+      idadeNormalizada = parsedIdade;
+    }
+
+    const limparTexto = (valor: unknown, maxLen: number): string | null => {
+      if (typeof valor !== "string") return null;
+      const texto = valor.trim();
+      return texto ? texto.slice(0, maxLen) : null;
+    };
+
+    const nacionalidadeLimpa = limparTexto(nacionalidade, 120);
+    const profissaoLimpa = limparTexto(profissao, 150);
+    const nivelEscolarLimpo = limparTexto(nivelEscolar, 150);
+    const sobreAlunoLimpo = limparTexto(sobreAluno, 2000);
+    const interessesLimpos = limparTexto(interesses, 500);
+    const biografiaLimpa = limparTexto(biografia, 2000);
 
     // 5. Cliente de Serviço para Checagem Anti-Enumeração e Persistência
     const adminClient = createSupabaseJsClient(supabaseUrl, secretKey, {
@@ -237,6 +270,13 @@ export async function POST(req: NextRequest) {
         data_nascimento: dataNascimento ? String(dataNascimento).trim() : null,
         objetivo_ingles: objetivoIngles.trim(),
         nivel_declarado: nivelDeclarado ? String(nivelDeclarado).trim() : null,
+        idade: idadeNormalizada,
+        nacionalidade: nacionalidadeLimpa,
+        profissao: profissaoLimpa,
+        nivel_escolar: nivelEscolarLimpo,
+        sobre_aluno: sobreAlunoLimpo,
+        interesses: interessesLimpos,
+        biografia: biografiaLimpa,
         aceitou_termos: true,
         aceitou_whatsapp: Boolean(aceitouWhatsapp),
         versao_termos: "v1.0",

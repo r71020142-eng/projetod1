@@ -25,6 +25,13 @@ interface SolicitacaoItem {
   data_nascimento?: string | null;
   objetivo_ingles: string;
   nivel_declarado?: string | null;
+  idade?: number | null;
+  nacionalidade?: string | null;
+  profissao?: string | null;
+  nivel_escolar?: string | null;
+  sobre_aluno?: string | null;
+  interesses?: string | null;
+  biografia?: string | null;
   aceitou_termos: boolean;
   aceitou_whatsapp: boolean;
   versao_termos: string;
@@ -452,8 +459,8 @@ export default function SolicitacoesCadastroPage() {
 
       {/* MODAL 1: DETALHES COMPLETOS DA SOLICITAÇÃO */}
       {solicitacaoDetalhes && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 animate-in fade-in zoom-in-95">
             <div className="flex justify-between items-start pb-4 border-b border-slate-100">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">Detalhes da Solicitação</h3>
@@ -506,6 +513,74 @@ export default function SolicitacoesCadastroPage() {
                   <span>{solicitacaoDetalhes.nivel_declarado || "Nivelamento pendente"}</span>
                 </div>
               </div>
+
+              {(solicitacaoDetalhes.idade ||
+                solicitacaoDetalhes.nacionalidade ||
+                solicitacaoDetalhes.profissao ||
+                solicitacaoDetalhes.nivel_escolar ||
+                solicitacaoDetalhes.sobre_aluno ||
+                solicitacaoDetalhes.interesses ||
+                solicitacaoDetalhes.biografia) && (
+                <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                  <span className="text-slate-500 block text-[10px] uppercase font-bold tracking-wider">
+                    Perfil Pessoal (Transferido para a ficha do aluno ao aprovar)
+                  </span>
+
+                  <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Idade</span>
+                      <span className="font-medium text-slate-800">
+                        {solicitacaoDetalhes.idade ? `${solicitacaoDetalhes.idade} anos` : "Não informada"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Nacionalidade</span>
+                      <span className="font-medium text-slate-800">
+                        {solicitacaoDetalhes.nacionalidade || "Não informada"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Profissão</span>
+                      <span className="font-medium text-slate-800">
+                        {solicitacaoDetalhes.profissao || "Não informada"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Nível Escolar</span>
+                      <span className="font-medium text-slate-800">
+                        {solicitacaoDetalhes.nivel_escolar || "Não informado"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {solicitacaoDetalhes.sobre_aluno && (
+                    <div className="space-y-1">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Sobre o Aluno</span>
+                      <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 whitespace-pre-wrap">
+                        {solicitacaoDetalhes.sobre_aluno}
+                      </p>
+                    </div>
+                  )}
+
+                  {solicitacaoDetalhes.interesses && (
+                    <div className="space-y-1">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Interesses</span>
+                      <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        {solicitacaoDetalhes.interesses}
+                      </p>
+                    </div>
+                  )}
+
+                  {solicitacaoDetalhes.biografia && (
+                    <div className="space-y-1">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Biografia</span>
+                      <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 whitespace-pre-wrap">
+                        {solicitacaoDetalhes.biografia}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
                 <div>
