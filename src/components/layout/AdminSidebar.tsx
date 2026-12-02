@@ -21,6 +21,7 @@ import {
   CheckSquare,
   UserCheck,
   Star,
+  Smartphone,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isRouteAllowedForRole, type UserRole } from "@/lib/auth/permissions";
@@ -52,6 +53,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { title: "Flashcards", href: "/admin/flashcards", icon: Layers, transKey: "navFlashcards" },
   { title: "Comunidade", href: "/admin/comunidade", icon: MessageSquare, transKey: "navComunidade" },
   { title: "Conquistas", href: "/admin/conquistas", icon: Award, transKey: "navConquistas" },
+  { title: "WhatsApp", href: "/admin/integracoes/whatsapp", icon: Smartphone },
   { title: "Configurações", href: "/admin/configuracoes", icon: Settings, transKey: "navConfiguracoes" },
 ];
 
