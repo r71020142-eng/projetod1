@@ -85,6 +85,6 @@ export function getProviderConfigSummary() {
     cronSecretConfigured,
     configured: whatsapiConfigured && encryptionConfigured,
     vercelPlanCronNote:
-      "Ambiente Vercel Hobby permite cron nativo apenas 1x ao dia (09:00 UTC). Para lembretes exatos de 30 minutos antes das aulas, acione /api/cron/whatsapp/process a cada 5 minutos via Supabase pg_cron+pg_net, agendador HTTPS autenticado com CRON_SECRET ou plano Vercel Pro.",
+      "Processamento periódico da fila via Supabase pg_cron + pg_net a cada 5 minutos (tolerância operacional de até 5 min para lembretes de 30 minutos antes das aulas), autenticado com segredo no Supabase Vault.",
   };
 }

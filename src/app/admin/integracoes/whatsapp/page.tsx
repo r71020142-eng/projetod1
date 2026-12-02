@@ -27,6 +27,7 @@ import type {
   WhatsappProviderStatusSummary,
   WhatsappQueueMessageView,
   WhatsappSafeInstance,
+  WhatsappSchedulerStatus,
 } from "@/lib/whatsapp/types";
 
 interface WebhookEventSummary {
@@ -40,6 +41,7 @@ interface WebhookEventSummary {
 
 interface DashboardResponse {
   providerStatus: WhatsappProviderStatusSummary & { configured: boolean };
+  schedulerStatus?: WhatsappSchedulerStatus | null;
   globalConfig: WhatsappGlobalConfig;
   instance: WhatsappSafeInstance | null;
   automacoes: WhatsappAutomationConfig[];
@@ -448,11 +450,43 @@ export default function AdminWhatsappIntegracaoPage() {
         </div>
       )}
 
-      {/* Aviso transparente de limitação do plano Vercel Hobby / Cron */}
-      <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 flex items-start gap-3 text-xs text-indigo-950">
-        <Clock className="h-4 w-4 text-indigo-700 shrink-0 mt-0.5" />
-        <p>{data.providerStatus.vercelPlanCronNote}</p>
-      </div>
+      {/* Status do Agendador Automático (pg_cron + pg_net + Vault) */}
+      {data.schedulerStatus?.active && data.schedulerStatus.vaultSecretConfigured ? (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-emerald-950">
+          <div className="flex items-start gap-3">
+            <Clock className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="font-bold">
+                Agendador automático ativo ({data.schedulerStatus.schedule} — a cada{" "}
+                {data.schedulerStatus.toleranceMinutes} minutos via Supabase pg_cron + Vault)
+              </p>
+              <p className="text-emerald-900">
+                Lembretes operacionais de 30 minutos são processados com tolerância de até{" "}
+                {data.schedulerStatus.toleranceMinutes} minutos e autenticação via segredo no Vault.
+              </p>
+            </div>
+          </div>
+          {data.schedulerStatus.recentRuns.length > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-emerald-800 border border-emerald-200 shrink-0">
+              Último ciclo: {data.schedulerStatus.recentRuns[0]?.status || "agendado"}
+            </span>
+          )}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 flex items-start gap-3 text-xs text-indigo-950">
+          <Clock className="h-4 w-4 text-indigo-700 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <p className="font-semibold">{data.providerStatus.vercelPlanCronNote}</p>
+            {data.schedulerStatus && (
+              <p className="text-[11px] text-indigo-900">
+                Agendador {data.schedulerStatus.jobname}:{" "}
+                {data.schedulerStatus.active ? "ativo" : "inativo"} · Vault:{" "}
+                {data.schedulerStatus.vaultSecretConfigured ? "configurado" : "pendente"}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Grid Principal: Instância/Conexão + Envio de Teste / Controle Global */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

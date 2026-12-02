@@ -78,6 +78,22 @@ export interface WhatsappEligibilityIssue {
   telefoneMasked: string;
 }
 
+export interface WhatsappSchedulerRunSummary {
+  status: string;
+  startTime: string | null;
+  endTime: string | null;
+}
+
+export interface WhatsappSchedulerStatus {
+  scheduled: boolean;
+  jobname: string;
+  schedule: string;
+  active: boolean;
+  vaultSecretConfigured: boolean;
+  toleranceMinutes: number;
+  recentRuns: WhatsappSchedulerRunSummary[];
+}
+
 export interface WhatsappProviderStatusSummary {
   whatsapiConfigured: boolean;
   encryptionConfigured: boolean;

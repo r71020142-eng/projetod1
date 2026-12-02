@@ -5,7 +5,11 @@ import {
   requireActiveAdmin,
 } from "@/lib/whatsapp/adminAuth";
 import { isValidE164, maskPhoneForDisplay, normalizePhoneE164 } from "@/lib/whatsapp/phone";
-import { WhatsappEligibilityIssue, WhatsappSafeInstance } from "@/lib/whatsapp/types";
+import {
+  WhatsappEligibilityIssue,
+  WhatsappSafeInstance,
+  WhatsappSchedulerStatus,
+} from "@/lib/whatsapp/types";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +48,14 @@ export async function GET(request: NextRequest) {
   const providerStatus = getProviderConfigSummary();
 
   // Seleção estritamente sem token_encrypted ou webhook_secret_*
-  const [{ data: instRow }, { data: globalRow }, { data: autoRows }, { data: alunosRows }, { data: webhookRows }] =
+  const [
+    { data: instRow },
+    { data: globalRow },
+    { data: autoRows },
+    { data: alunosRows },
+    { data: webhookRows },
+    { data: schedulerRpc, error: schedulerErr },
+  ] =
     await Promise.all([
       supabase
         .from("whatsapp_instancias")
@@ -73,7 +84,31 @@ export async function GET(request: NextRequest) {
         .select("id, event_type, status_processamento, motivo_resultado, resumo_comando, recebido_em, processado_em")
         .order("recebido_em", { ascending: false })
         .limit(20),
+      supabase.rpc("obter_estado_agendador_whatsapp"),
     ]);
+
+  const rawScheduler =
+    !schedulerErr && schedulerRpc && typeof schedulerRpc === "object"
+      ? (schedulerRpc as Record<string, unknown>)
+      : null;
+
+  const schedulerStatus: WhatsappSchedulerStatus | null = rawScheduler
+    ? {
+        scheduled: Boolean(rawScheduler.scheduled),
+        jobname: String(rawScheduler.jobname || "w1-whatsapp-process-5min"),
+        schedule: String(rawScheduler.schedule || "*/5 * * * *"),
+        active: Boolean(rawScheduler.active),
+        vaultSecretConfigured: Boolean(rawScheduler.vaultSecretConfigured),
+        toleranceMinutes: Number(rawScheduler.toleranceMinutes || 5),
+        recentRuns: Array.isArray(rawScheduler.recentRuns)
+          ? (rawScheduler.recentRuns as Array<Record<string, unknown>>).map((r) => ({
+              status: String(r.status || ""),
+              startTime: r.startTime ? String(r.startTime) : null,
+              endTime: r.endTime ? String(r.endTime) : null,
+            }))
+          : [],
+      }
+    : null;
 
   let msgQuery = supabase
     .from("whatsapp_mensagens_fila")
@@ -125,6 +160,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json(
     {
       providerStatus,
+      schedulerStatus,
       globalConfig: {
         integracaoAtiva: Boolean(globalRow?.integracao_ativa),
         maxEnviosPorSegundo: Number(globalRow?.max_envios_por_segundo || 5),

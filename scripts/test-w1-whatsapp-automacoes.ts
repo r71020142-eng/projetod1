@@ -922,6 +922,30 @@ async function runTests() {
     } catch (e) {
       fail("23. Bloqueio anônimo completo", e);
     }
+
+    // --------------------------------------------------------------------------
+    // 24. Agendador server-side pg_cron + Vault seguro (5 min) sem vazamento de segredos
+    // --------------------------------------------------------------------------
+    try {
+      const { data: schedData, error: schedErr } = await supabaseAdmin.rpc(
+        "obter_estado_agendador_whatsapp"
+      );
+      assert.strictEqual(schedErr, null, `RPC obter_estado_agendador_whatsapp falhou: ${schedErr?.message}`);
+      assert.ok(schedData && typeof schedData === "object", "schedulerStatus nulo");
+      const s = schedData as Record<string, unknown>;
+      assert.strictEqual(s.scheduled, true);
+      assert.strictEqual(s.jobname, "w1-whatsapp-process-5min");
+      assert.strictEqual(s.schedule, "*/5 * * * *");
+      assert.strictEqual(s.active, true);
+      assert.strictEqual(s.vaultSecretConfigured, true);
+      assert.strictEqual(s.toleranceMinutes, 5);
+      const serialized = JSON.stringify(s);
+      assert.ok(!/bearer\s+/i.test(serialized), "Scheduler RPC não pode expor Bearer token");
+      assert.ok(!serialized.includes("token_encrypted"), "Scheduler RPC não pode expor token_encrypted");
+      pass("24. Agendador pg_cron 5min ativo com Vault configurado e diagnóstico sem segredos");
+    } catch (e) {
+      fail("24. Agendador pg_cron + Vault", e);
+    }
   } finally {
     // Limpeza garantida dos registros temporários de teste
     try {
@@ -941,6 +965,18 @@ async function runTests() {
           .from("whatsapp_mensagens_fila")
           .delete()
           .eq("destinatario_id", createdIds.alunoComConsentId);
+      }
+      if (createdIds.profVinculadoId) {
+        await supabaseAdmin
+          .from("whatsapp_mensagens_fila")
+          .delete()
+          .eq("destinatario_id", createdIds.profVinculadoId);
+      }
+      if (createdIds.materialId) {
+        await supabaseAdmin
+          .from("whatsapp_mensagens_fila")
+          .delete()
+          .eq("entidade_origem_id", createdIds.materialId);
       }
       if (createdIds.queueIds.length > 0) {
         await supabaseAdmin
