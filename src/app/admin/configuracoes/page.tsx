@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   Building2,
   GraduationCap,
@@ -467,6 +468,23 @@ export default function AdminConfiguracoesPage() {
               <p className="text-[11px] text-slate-500">
                 Domínio ativo: demonstrativo-mtd.vercel.app
               </p>
+            </div>
+
+            <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 flex items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-bold text-indigo-950 block">
+                  Integração WhatsApp & Automações
+                </span>
+                <span className="text-[11px] text-indigo-800">
+                  WhatsAPI 2.0 + Uazapi, consentimentos, lembretes de aula e webhook.
+                </span>
+              </div>
+              <Link
+                href="/admin/integracoes/whatsapp"
+                className="px-3.5 py-2 rounded-xl bg-[#5046E5] text-white text-xs font-bold shrink-0 hover:bg-indigo-700 transition-colors"
+              >
+                Abrir painel
+              </Link>
             </div>
           </div>
         </div>

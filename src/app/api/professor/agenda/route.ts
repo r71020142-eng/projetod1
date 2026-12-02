@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { localToUtc, addMinutesToUtc } from "@/lib/dateUtils";
+import {
+  enfileirarAtualizacaoZoomAlunos,
+  enfileirarAvisoProfessorAula,
+} from "@/lib/whatsapp/automations";
 
 export async function POST(request: NextRequest) {
   try {
@@ -170,6 +175,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (aulaId) {
+      try {
+        const adminClient = createAdminClient();
+        if (adminClient) {
+          await enfileirarAvisoProfessorAula(adminClient, {
+            aulaId: String(aulaId),
+            tipoEvento: "criada",
+          });
+        }
+      } catch {
+        // Falha isolada de fila WhatsApp nunca bloqueia agendamento
+      }
+    }
+
     return NextResponse.json(
       {
         success: true,
@@ -305,6 +324,20 @@ export async function PUT(request: NextRequest) {
         { error: updateError.message },
         { status: 400 }
       );
+    }
+
+    if (meetingUrlSanitized) {
+      try {
+        const adminClient = createAdminClient();
+        if (adminClient) {
+          await enfileirarAtualizacaoZoomAlunos(adminClient, {
+            aulaId,
+            meetingUrl: meetingUrlSanitized,
+          });
+        }
+      } catch {
+        // Falha isolada não afeta atualização do link Zoom pelo docente
+      }
     }
 
     return NextResponse.json({ success: true });
