@@ -308,6 +308,7 @@ export default function RealizarAtividadeInterativaPage() {
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               href="/aluno/atividades"
+              replace
               className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#E14D43] hover:bg-[#CA3F36] text-white font-bold rounded-full transition-colors shadow-xs min-h-[46px] w-full sm:w-auto"
             >
               Voltar para Textos e Atividades
@@ -442,6 +443,7 @@ export default function RealizarAtividadeInterativaPage() {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/aluno/atividades"
+            replace
             aria-label="Voltar para biblioteca de atividades"
             className="w-10 h-10 rounded-full border border-[#E5E0D7] bg-white hover:bg-[#FAF8F4] text-[#353A44] flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E14D43] shrink-0 print:hidden"
           >

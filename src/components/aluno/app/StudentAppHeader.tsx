@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { ArrowLeft, Bell } from "lucide-react";
 import { NotificacoesDrawer } from "@/components/notificacoes/NotificacoesDrawer";
 import { gamificacaoRepository } from "@/data/api";
@@ -33,9 +33,24 @@ function resolveInnerTitle(pathname: string): string {
   return "Juno Academy";
 }
 
+function resolveBackHref(pathname: string): string {
+  if (pathname === "/aluno/atividades") return "/aluno/praticar";
+  if (pathname.startsWith("/aluno/atividades/")) return "/aluno/atividades";
+  if (pathname === "/aluno/flashcards") return "/aluno/praticar";
+  if (pathname.startsWith("/aluno/flashcards/")) return "/aluno/flashcards";
+  if (pathname === "/aluno/avaliacoes") return "/aluno/praticar";
+  if (pathname.startsWith("/aluno/avaliacoes/")) return "/aluno/avaliacoes";
+  if (pathname === "/aluno/self-presentation") return "/aluno/praticar";
+  if (pathname.startsWith("/aluno/self-presentation/")) return "/aluno/self-presentation";
+  if (pathname.startsWith("/aluno/exercicios")) return "/aluno/praticar";
+  if (pathname.startsWith("/aluno/materiais/")) return "/aluno/materiais";
+  if (pathname.startsWith("/aluno/comunidade/")) return "/aluno/comunidade";
+  if (pathname.startsWith("/aluno/conquistas/")) return "/aluno/conquistas";
+  return "/aluno";
+}
+
 export function StudentAppHeader({ identity }: StudentAppHeaderProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [notifOpen, setNotifOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -46,6 +61,7 @@ export function StudentAppHeader({ identity }: StudentAppHeaderProps) {
 
   const isRootTab = TAB_ROOTS.has(pathname);
   const innerTitle = resolveInnerTitle(pathname);
+  const backHref = resolveBackHref(pathname);
 
   const carregarUnread = useCallback(async () => {
     if (!alunoId) return;
@@ -79,14 +95,14 @@ export function StudentAppHeader({ identity }: StudentAppHeaderProps) {
           {/* Esquerda: Marca Juno Academy (tabs raiz) ou Voltar + contexto (telas internas) */}
           <div className="flex items-center gap-2.5 min-w-0">
             {!isRootTab ? (
-              <button
-                type="button"
-                onClick={() => router.back()}
+              <Link
+                href={backHref}
+                replace
                 aria-label="Voltar"
                 className="min-w-[48px] min-h-[48px] -ml-2 flex items-center justify-center rounded-2xl text-[#07162F] hover:bg-white/80 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
               >
                 <ArrowLeft className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-              </button>
+              </Link>
             ) : null}
 
             <Link
