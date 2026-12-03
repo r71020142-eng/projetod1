@@ -100,11 +100,15 @@ async function callUazapi<T>(
         (typeof json?.error === "string" && json.error) ||
         (typeof json?.message === "string" && json.message) ||
         `Uazapi retornou HTTP ${res.status}`;
+      const cleanMsg = sanitizeUazapiError(msg, token);
+      const isPermanentRecipientError = /not on whatsapp|invalid jid|invalid number|unregistered/i.test(
+        cleanMsg
+      );
       return {
         ok: false,
         statusCode: res.status,
-        error: sanitizeUazapiError(msg, token),
-        temporary: res.status === 429 || res.status >= 500,
+        error: cleanMsg,
+        temporary: !isPermanentRecipientError && (res.status === 429 || res.status >= 500),
       };
     }
 
