@@ -54,10 +54,17 @@ export function StudentAppShell({ identity, children }: StudentAppShellProps) {
     setMoreOpen(true);
   };
 
+  const isActivityWorkspace =
+    pathname.startsWith("/aluno/atividades/") && pathname.endsWith("/realizar");
+
   if (isFocusMode) {
     return (
-      <div className="min-h-screen bg-[#F8F6F0] text-[#07162F]">
-        <main className="max-w-3xl mx-auto px-5 sm:px-6 py-4 sm:py-6 pb-28">
+      <div className="min-h-screen bg-[#FAF9F5] text-[#07162F]">
+        <main
+          className={`mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 lg:pb-12 ${
+            isActivityWorkspace ? "max-w-[1360px]" : "max-w-3xl"
+          }`}
+        >
           {children}
         </main>
         <MasterPanelSwitcher isMaster={identity?.isMaster} />
@@ -66,7 +73,7 @@ export function StudentAppShell({ identity, children }: StudentAppShellProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F6F0] text-[#07162F] lg:pl-20">
+    <div className="min-h-screen bg-[#FAF9F5] text-[#07162F] lg:pl-20">
       <StudentDesktopRail
         onOpenMore={handleOpenMoreFromDesktop}
         moreOpen={moreOpen}
