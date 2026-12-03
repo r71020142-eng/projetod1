@@ -14,6 +14,8 @@ interface AlunoDbRow {
   nivel_operacional: string;
   status: string;
   avatar_url: string | null;
+  aceitou_whatsapp?: boolean;
+  whatsapp_opt_out?: boolean;
   idade?: number | null;
   data_nascimento?: string | null;
   nivel_escolar?: string | null;
@@ -65,6 +67,8 @@ function mapRowToAluno(row: AlunoDbRow, overrideObservacoes?: string): Aluno {
     dataCadastro: row.created_at,
     observacoesPedagogicas: observacoes,
     avatarUrl: row.avatar_url || undefined,
+    aceitouWhatsapp: row.aceitou_whatsapp,
+    whatsappOptOut: row.whatsapp_opt_out,
     idade: row.idade ?? undefined,
     dataNascimento: row.data_nascimento || undefined,
     nivelEscolar: row.nivel_escolar || undefined,

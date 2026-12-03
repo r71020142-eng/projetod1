@@ -175,6 +175,8 @@ export interface Aluno {
   dataCadastro: string; // ISO 8601
   observacoesPedagogicas?: string;
   avatarUrl?: string;
+  aceitouWhatsapp?: boolean;
+  whatsappOptOut?: boolean;
 
   // Background do Aluno (Campos Opcionais)
   idade?: number;
@@ -198,6 +200,8 @@ export interface Professor {
   status: StatusCadastro;
   dataCadastro: string; // ISO 8601
   avatarUrl?: string;
+  aceitouWhatsapp?: boolean;
+  whatsappOptOut?: boolean;
 }
 
 export interface AlunoFilters {

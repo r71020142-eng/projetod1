@@ -74,6 +74,7 @@ export async function POST(req: NextRequest) {
       sobreAluno,
       interesses,
       biografia,
+      aceitouWhatsapp,
     } = body;
 
     // Validações básicas
@@ -119,6 +120,7 @@ export async function POST(req: NextRequest) {
     // 3. O cadastro administrativo cria estritamente a ficha pedagógica do aluno.
     // A conta Auth NÃO é criada com senha aleatória. Ela deve surgir pelo autocadastro
     // ou por convite seguro.
+    const consentimentoAtivo = aceitouWhatsapp !== undefined ? Boolean(aceitouWhatsapp) : true;
     const alunoId = crypto.randomUUID();
     const { data: novoAluno, error: alunoInsertErr } = await admin
       .from("alunos")
@@ -131,6 +133,9 @@ export async function POST(req: NextRequest) {
         objetivo: objetivoIngles ? String(objetivoIngles).trim() : "Geral",
         nivel_operacional: nivel || "nao_avaliado",
         status: status || "ativo",
+        aceitou_whatsapp: consentimentoAtivo,
+        whatsapp_opt_out: false,
+        whatsapp_consentimento_em: consentimentoAtivo ? new Date().toISOString() : null,
         idade: idade !== undefined && idade !== null && String(idade).trim() !== "" && !isNaN(Number(idade)) ? Number(idade) : null,
         data_nascimento: dataNascimento && String(dataNascimento).trim() ? String(dataNascimento).trim() : null,
         nivel_escolar: nivelEscolar && String(nivelEscolar).trim() ? String(nivelEscolar).trim() : null,
@@ -179,6 +184,8 @@ export async function POST(req: NextRequest) {
         nivel: novoAluno.nivel_operacional,
         status: novoAluno.status,
         avatarUrl: novoAluno.avatar_url || undefined,
+        aceitouWhatsapp: Boolean(novoAluno.aceitou_whatsapp),
+        whatsappOptOut: Boolean(novoAluno.whatsapp_opt_out),
         observacoesPedagogicas: observacoesPedagogicas ? String(observacoesPedagogicas).trim() : undefined,
         idade: novoAluno.idade ?? undefined,
         dataNascimento: novoAluno.data_nascimento || undefined,
@@ -224,6 +231,7 @@ export async function PUT(req: NextRequest) {
       sobreAluno,
       interesses,
       biografia,
+      aceitouWhatsapp,
     } = body;
 
     if (!id) {
@@ -294,6 +302,17 @@ export async function PUT(req: NextRequest) {
     if (biografia !== undefined) {
       payloadUpdate.biografia = biografia && String(biografia).trim() ? String(biografia).trim() : null;
     }
+    if (aceitouWhatsapp !== undefined) {
+      const autorizado = Boolean(aceitouWhatsapp);
+      payloadUpdate.aceitou_whatsapp = autorizado;
+      if (autorizado) {
+        payloadUpdate.whatsapp_opt_out = false;
+        payloadUpdate.whatsapp_opt_out_em = null;
+        if (!alunoAtual.whatsapp_consentimento_em) {
+          payloadUpdate.whatsapp_consentimento_em = new Date().toISOString();
+        }
+      }
+    }
 
     const { data: alunoAtualizado, error: updateErr } = await admin
       .from("alunos")
@@ -350,6 +369,8 @@ export async function PUT(req: NextRequest) {
         nivel: alunoAtualizado.nivel_operacional,
         status: alunoAtualizado.status,
         avatarUrl: alunoAtualizado.avatar_url || undefined,
+        aceitouWhatsapp: Boolean(alunoAtualizado.aceitou_whatsapp),
+        whatsappOptOut: Boolean(alunoAtualizado.whatsapp_opt_out),
         observacoesPedagogicas: observacoesPedagogicas ? String(observacoesPedagogicas).trim() : undefined,
         idade: alunoAtualizado.idade ?? undefined,
         dataNascimento: alunoAtualizado.data_nascimento || undefined,

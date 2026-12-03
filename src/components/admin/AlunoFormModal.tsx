@@ -41,6 +41,7 @@ export function AlunoFormModal({
     sobreAluno: "",
     interesses: "",
     biografia: "",
+    aceitouWhatsapp: true,
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -83,6 +84,7 @@ export function AlunoFormModal({
           sobreAluno: alunoParaEditar.sobreAluno || "",
           interesses: alunoParaEditar.interesses || "",
           biografia: alunoParaEditar.biografia || "",
+          aceitouWhatsapp: alunoParaEditar.aceitouWhatsapp ?? true,
         });
       } else {
         setFormData({
@@ -101,6 +103,7 @@ export function AlunoFormModal({
           sobreAluno: "",
           interesses: "",
           biografia: "",
+          aceitouWhatsapp: true,
         });
       }
     }
@@ -134,7 +137,7 @@ export function AlunoFormModal({
 
   const handleChange = (
     field: string,
-    value: string | NivelAluno | StatusCadastro
+    value: string | boolean | NivelAluno | StatusCadastro
   ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
@@ -175,6 +178,7 @@ export function AlunoFormModal({
           sobreAluno: formData.sobreAluno.trim() || undefined,
           interesses: formData.interesses.trim() || undefined,
           biografia: formData.biografia.trim() || undefined,
+          aceitouWhatsapp: formData.aceitouWhatsapp,
         };
 
         const res = await executeWithTimeout(
@@ -208,6 +212,7 @@ export function AlunoFormModal({
           sobreAluno: formData.sobreAluno.trim() || undefined,
           interesses: formData.interesses.trim() || undefined,
           biografia: formData.biografia.trim() || undefined,
+          aceitouWhatsapp: formData.aceitouWhatsapp,
         };
 
         const res = await executeWithTimeout(
@@ -650,6 +655,25 @@ export function AlunoFormModal({
               />
             </div>
           </div>
+
+          <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-xs text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={formData.aceitouWhatsapp}
+              onChange={(e) => handleChange("aceitouWhatsapp", e.target.checked)}
+              className="mt-0.5 rounded border-slate-300 text-[#5046E5] focus:ring-[#5046E5]"
+            />
+            <span>
+              <strong className="text-slate-900 block">
+                Autoriza avisos e notificações automáticas via WhatsApp (termo assinado)
+              </strong>
+              <span className="text-[11px] text-slate-500">
+                {alunoParaEditar?.whatsappOptOut
+                  ? "Atenção: este aluno havia enviado PARAR. Marcar novamente reativa os envios automáticos."
+                  : "Necessário para lembretes de aula, avisos de novos materiais e mensagens comemorativas."}
+              </span>
+            </span>
+          </label>
 
           {/* Seção Informativa de Acesso e Credenciais */}
           <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 sm:p-5 space-y-3">
