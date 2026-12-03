@@ -4,8 +4,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { localToUtc, addMinutesToUtc } from "@/lib/dateUtils";
 import {
   enfileirarAtualizacaoZoomAlunos,
+  enfileirarAvisoAlunosAula,
   enfileirarAvisoProfessorAula,
+  enfileirarLembretesAulasProgramadas,
 } from "@/lib/whatsapp/automations";
+import { processarFilaWhatsapp } from "@/lib/whatsapp/outbox";
 
 export async function POST(request: NextRequest) {
   try {
@@ -179,9 +182,21 @@ export async function POST(request: NextRequest) {
       try {
         const adminClient = createAdminClient();
         if (adminClient) {
+          const aulaIdStr = String(aulaId);
           await enfileirarAvisoProfessorAula(adminClient, {
-            aulaId: String(aulaId),
+            aulaId: aulaIdStr,
             tipoEvento: "criada",
+          });
+          await enfileirarAvisoAlunosAula(adminClient, {
+            aulaId: aulaIdStr,
+            tipoEvento: "criada",
+          });
+          await enfileirarLembretesAulasProgramadas(adminClient, {
+            onlyAulaIds: [aulaIdStr],
+          });
+          await processarFilaWhatsapp({
+            supabase: adminClient,
+            onlyEntidadeOrigemIds: [aulaIdStr],
           });
         }
       } catch {
@@ -333,6 +348,10 @@ export async function PUT(request: NextRequest) {
           await enfileirarAtualizacaoZoomAlunos(adminClient, {
             aulaId,
             meetingUrl: meetingUrlSanitized,
+          });
+          await processarFilaWhatsapp({
+            supabase: adminClient,
+            onlyEntidadeOrigemIds: [aulaId],
           });
         }
       } catch {

@@ -23,7 +23,10 @@ type ConfigMap = Record<
   }
 >;
 
-async function carregarConfigAutomacoes(supabase: SupabaseClient): Promise<{
+async function carregarConfigAutomacoes(
+  supabase: SupabaseClient,
+  overrideGlobalActive?: boolean
+): Promise<{
   integracaoAtiva: boolean;
   configs: ConfigMap;
 }> {
@@ -47,7 +50,10 @@ async function carregarConfigAutomacoes(supabase: SupabaseClient): Promise<{
   }
 
   return {
-    integracaoAtiva: Boolean(globalCfg?.integracao_ativa),
+    integracaoAtiva:
+      overrideGlobalActive !== undefined
+        ? overrideGlobalActive
+        : Boolean(globalCfg?.integracao_ativa),
     configs,
   };
 }
@@ -65,13 +71,13 @@ function getAppBaseUrl(): string {
  */
 export async function enfileirarLembretesAulasProgramadas(
   supabase: SupabaseClient,
-  options: { now?: Date; windowMarginMinutes?: number } = {}
+  options: { now?: Date; windowMarginMinutes?: number; onlyAulaIds?: string[]; overrideGlobalActive?: boolean } = {}
 ): Promise<{
   professorLembretes: number;
   alunoLembretes: number;
 }> {
-  const { now = new Date(), windowMarginMinutes = 10 } = options;
-  const { integracaoAtiva, configs } = await carregarConfigAutomacoes(supabase);
+  const { now = new Date(), windowMarginMinutes = 10, onlyAulaIds, overrideGlobalActive } = options;
+  const { integracaoAtiva, configs } = await carregarConfigAutomacoes(supabase, overrideGlobalActive);
   if (!integracaoAtiva) return { professorLembretes: 0, alunoLembretes: 0 };
 
   const cfgProf = configs.lembrete_professor_zoom;
@@ -90,7 +96,7 @@ export async function enfileirarLembretesAulasProgramadas(
     now.getTime() + (maxAntecedencia + windowMarginMinutes) * 60_000
   ).toISOString();
 
-  const { data: aulas } = await supabase
+  let aulasQuery = supabase
     .from("aulas")
     .select(
       "id, turma_id, professor_id, titulo, inicio_em, fim_em, status, meeting_url, codigo_whatsapp, turmas(id, nome), professores(id, nome_completo, telefone, status, whatsapp_opt_out)"
@@ -98,6 +104,12 @@ export async function enfileirarLembretesAulasProgramadas(
     .eq("status", "agendada")
     .gt("inicio_em", now.toISOString())
     .lte("inicio_em", horizonEnd);
+
+  if (onlyAulaIds && onlyAulaIds.length > 0) {
+    aulasQuery = aulasQuery.in("id", onlyAulaIds);
+  }
+
+  const { data: aulas } = await aulasQuery;
 
   let professorLembretes = 0;
   let alunoLembretes = 0;
@@ -211,12 +223,12 @@ export async function enfileirarLembretesAulasProgramadas(
  */
 export async function enfileirarAtualizacaoZoomAlunos(
   supabase: SupabaseClient,
-  params: { aulaId: string; meetingUrl: string }
+  params: { aulaId: string; meetingUrl: string; overrideGlobalActive?: boolean }
 ): Promise<number> {
   const validZoom = validateZoomUrl(params.meetingUrl);
   if (!validZoom) return 0;
 
-  const { integracaoAtiva, configs } = await carregarConfigAutomacoes(supabase);
+  const { integracaoAtiva, configs } = await carregarConfigAutomacoes(supabase, params.overrideGlobalActive);
   if (!integracaoAtiva || !configs.lembrete_aluno_aula?.ativo) return 0;
 
   const { data: aula } = await supabase
@@ -271,9 +283,9 @@ export async function enfileirarAtualizacaoZoomAlunos(
  */
 export async function enfileirarAvisoProfessorAula(
   supabase: SupabaseClient,
-  params: { aulaId: string; tipoEvento: "criada" | "alterada" }
+  params: { aulaId: string; tipoEvento: "criada" | "alterada"; overrideGlobalActive?: boolean }
 ): Promise<number> {
-  const { integracaoAtiva, configs } = await carregarConfigAutomacoes(supabase);
+  const { integracaoAtiva, configs } = await carregarConfigAutomacoes(supabase, params.overrideGlobalActive);
   const cfg = configs.aviso_professor_nova_aula;
   if (!integracaoAtiva || !cfg?.ativo) return 0;
 
@@ -320,14 +332,94 @@ export async function enfileirarAvisoProfessorAula(
 }
 
 /**
+ * 6.3b — Aviso imediato aos alunos matriculados e consentidos quando uma nova aula é agendada ou alterada.
+ */
+export async function enfileirarAvisoAlunosAula(
+  supabase: SupabaseClient,
+  params: { aulaId: string; tipoEvento: "criada" | "alterada"; overrideGlobalActive?: boolean }
+): Promise<number> {
+  const { integracaoAtiva, configs } = await carregarConfigAutomacoes(supabase, params.overrideGlobalActive);
+  const cfg = configs.aviso_aluno_nova_aula;
+  if (!integracaoAtiva || !cfg?.ativo) return 0;
+
+  const { data: aula } = await supabase
+    .from("aulas")
+    .select(
+      "id, turma_id, titulo, inicio_em, status, meeting_url, turmas(nome), professores(nome_completo)"
+    )
+    .eq("id", params.aulaId)
+    .maybeSingle();
+
+  if (!aula || aula.status === "cancelada" || aula.status === "concluida") return 0;
+  if (new Date(aula.inicio_em).getTime() <= Date.now() - 10 * 60_000) return 0;
+
+  const turmaObj = Array.isArray(aula.turmas) ? aula.turmas[0] : aula.turmas;
+  const profObj = Array.isArray(aula.professores) ? aula.professores[0] : aula.professores;
+
+  const { data: matriculas } = await supabase
+    .from("matriculas_turmas")
+    .select("aluno_id, alunos(id, nome_completo, telefone, status, aceitou_whatsapp, whatsapp_opt_out)")
+    .eq("turma_id", aula.turma_id)
+    .eq("status", "ativa");
+
+  const validZoom = validateZoomUrl(aula.meeting_url);
+  const blocoZoom = validZoom
+    ? `Link da sala Zoom: ${validZoom}`
+    : "O link da sala Zoom será enviado assim que for disponibilizado pelo professor.";
+  const acaoAula = params.tipoEvento === "criada" ? "Nova aula agendada" : "Aula reagendada";
+  const turmaNome = turmaObj?.nome || "Turma Juno Academy";
+  const profNome = profObj?.nome_completo || "Professor";
+  const dataFmt = formatDateSaoPaulo(aula.inicio_em);
+  const horarioFmt = formatTimeSaoPaulo(aula.inicio_em);
+
+  let total = 0;
+  for (const mat of matriculas || []) {
+    const alu = Array.isArray(mat.alunos) ? mat.alunos[0] : mat.alunos;
+    if (!alu || alu.status !== "ativo" || !alu.aceitou_whatsapp || alu.whatsapp_opt_out) {
+      continue;
+    }
+
+    const phone = normalizePhoneE164(alu.telefone);
+    if (!phone) continue;
+
+    const msg = renderTemplate(cfg.templateMensagem, {
+      aluno_nome: alu.nome_completo.split(" ")[0],
+      acao_aula: acaoAula,
+      aula_titulo: aula.titulo,
+      turma_nome: turmaNome,
+      professor_nome: profNome,
+      data: dataFmt,
+      horario: horarioFmt,
+      bloco_zoom: blocoZoom,
+    });
+
+    const res = await enfileirarMensagemWhatsapp(supabase, {
+      idempotencyKey: `aluno_nova_aula:${aula.id}:${alu.id}:${params.tipoEvento}:${aula.inicio_em}`,
+      categoria: "aviso_aluno_nova_aula",
+      destinatarioTipo: "aluno",
+      destinatarioId: alu.id,
+      destinatarioNome: alu.nome_completo,
+      telefoneE164: phone,
+      entidadeOrigem: "aulas",
+      entidadeOrigemId: aula.id,
+      mensagem: msg,
+      metadadosSeguros: { tem_zoom: Boolean(validZoom) },
+    });
+    if (res.enqueued) total++;
+  }
+
+  return total;
+}
+
+/**
  * 6.4 — Aviso de novo material publicado exclusivamente para destinatários autorizados e consentidos.
  * Nunca cria URL pública permanente para arquivo privado: envia link autenticado do portal discente.
  */
 export async function enfileirarAvisoNovoMaterial(
   supabase: SupabaseClient,
-  params: { materialId: string }
+  params: { materialId: string; overrideGlobalActive?: boolean }
 ): Promise<number> {
-  const { integracaoAtiva, configs } = await carregarConfigAutomacoes(supabase);
+  const { integracaoAtiva, configs } = await carregarConfigAutomacoes(supabase, params.overrideGlobalActive);
   const cfg = configs.aviso_novo_material;
   if (!integracaoAtiva || !cfg?.ativo) return 0;
 
@@ -440,6 +532,10 @@ export async function reconciliarNovasAulasEMateriais(
       aulaId: a.id,
       tipoEvento: "criada",
     });
+    novasAulasAvisos += await enfileirarAvisoAlunosAula(supabase, {
+      aulaId: a.id,
+      tipoEvento: "criada",
+    });
   }
 
   let novosMateriaisAvisos = 0;
@@ -457,10 +553,10 @@ export async function reconciliarNovasAulasEMateriais(
  */
 export async function enfileirarAniversariosEMarcos(
   supabase: SupabaseClient,
-  options: { now?: Date } = {}
+  options: { now?: Date; overrideGlobalActive?: boolean } = {}
 ): Promise<{ aniversarios: number; marcosMensais: number }> {
-  const { now = new Date() } = options;
-  const { integracaoAtiva, configs } = await carregarConfigAutomacoes(supabase);
+  const { now = new Date(), overrideGlobalActive } = options;
+  const { integracaoAtiva, configs } = await carregarConfigAutomacoes(supabase, overrideGlobalActive);
   if (!integracaoAtiva) return { aniversarios: 0, marcosMensais: 0 };
 
   const todaySP = getSaoPauloDateParts(now);

@@ -133,6 +133,9 @@ export async function processarFilaWhatsapp(options: {
   now?: Date;
   batchSize?: number;
   throttleMs?: number;
+  onlyEntidadeOrigemIds?: string[];
+  overrideGlobalActive?: boolean;
+  overrideInstance?: { id: string; server_url: string; token_encrypted: string; status: string };
   sendTextImpl?: SendTextProviderFn;
   decryptTokenImpl?: (encrypted: string) => string;
 }): Promise<{
@@ -149,27 +152,36 @@ export async function processarFilaWhatsapp(options: {
     now = new Date(),
     batchSize = 20,
     throttleMs,
+    onlyEntidadeOrigemIds,
+    overrideGlobalActive,
+    overrideInstance,
     sendTextImpl = enviarTextoUazapi,
     decryptTokenImpl = decryptSecret,
   } = options;
 
   // 1. Verifica flag global e instância conectada
-  const [{ data: globalCfg }, { data: inst }] = await Promise.all([
+  const [{ data: globalCfg }, { data: instRow }] = await Promise.all([
     supabase
       .from("whatsapp_configuracoes_globais")
       .select("integracao_ativa, max_envios_por_segundo")
       .eq("id", 1)
       .maybeSingle(),
-    supabase
-      .from("whatsapp_instancias")
-      .select("id, server_url, token_encrypted, status")
-      .eq("ativa", true)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    overrideInstance
+      ? Promise.resolve({ data: overrideInstance })
+      : supabase
+          .from("whatsapp_instancias")
+          .select("id, server_url, token_encrypted, status")
+          .eq("ativa", true)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
   ]);
 
-  if (!globalCfg?.integracao_ativa) {
+  const effectiveActive =
+    overrideGlobalActive !== undefined ? overrideGlobalActive : Boolean(globalCfg?.integracao_ativa);
+  const inst = instRow;
+
+  if (!effectiveActive) {
     return {
       skipped: true,
       reason: "INTEGRACAO_DESATIVADA",
@@ -208,25 +220,47 @@ export async function processarFilaWhatsapp(options: {
     };
   }
 
-  // 2. Reivindica lote atômico com SKIP LOCKED
-  const { data: claimedRows, error: claimErr } = await supabase.rpc(
-    "reivindicar_lote_whatsapp_fila",
-    {
-      p_limit: Math.min(Math.max(batchSize, 1), 50),
-      p_now: now.toISOString(),
+  // 2. Reivindica lote atômico (escopado quando solicitado por evento ou teste isolado)
+  let rows: ClaimedQueueRow[] = [];
+  if (onlyEntidadeOrigemIds && onlyEntidadeOrigemIds.length > 0) {
+    const nowIso = now.toISOString();
+    const { data: scopedRows, error: scopedErr } = await supabase
+      .from("whatsapp_mensagens_fila")
+      .update({
+        estado: "processing",
+        locked_at: nowIso,
+      })
+      .eq("estado", "pending")
+      .in("entidade_origem_id", onlyEntidadeOrigemIds)
+      .lte("agendado_para", nowIso)
+      .or(`proximo_retry_em.is.null,proximo_retry_em.lte.${nowIso}`)
+      .select(
+        "id, idempotency_key, categoria, destinatario_tipo, destinatario_id, destinatario_nome, telefone_e164, entidade_origem, entidade_origem_id, mensagem, estado, tentativas, max_tentativas, agendado_para"
+      );
+
+    if (scopedErr) {
+      throw new Error(`Erro ao reivindicar fila WhatsApp escopada: ${scopedErr.message}`);
     }
-  );
+    rows = (scopedRows || []) as ClaimedQueueRow[];
+  } else {
+    const { data: claimedRows, error: claimErr } = await supabase.rpc(
+      "reivindicar_lote_whatsapp_fila",
+      {
+        p_limit: Math.min(Math.max(batchSize, 1), 50),
+        p_now: now.toISOString(),
+      }
+    );
 
-  if (claimErr) {
-    throw new Error(`Erro ao reivindicar fila WhatsApp: ${claimErr.message}`);
+    if (claimErr) {
+      throw new Error(`Erro ao reivindicar fila WhatsApp: ${claimErr.message}`);
+    }
+    rows = (claimedRows || []) as ClaimedQueueRow[];
   }
-
-  const rows = (claimedRows || []) as ClaimedQueueRow[];
   if (rows.length === 0) {
     return { skipped: false, claimed: 0, sent: 0, retried: 0, failed: 0, cancelled: 0 };
   }
 
-  const maxPerSec = Math.min(Math.max(globalCfg.max_envios_por_segundo || 5, 1), 10);
+  const maxPerSec = Math.min(Math.max(globalCfg?.max_envios_por_segundo || 5, 1), 10);
   const delayBetweenCalls = throttleMs ?? Math.ceil(1000 / maxPerSec);
 
   let sent = 0;

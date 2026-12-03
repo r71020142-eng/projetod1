@@ -77,6 +77,7 @@ export async function processarEventoWebhookUazapi(params: {
   supabase: SupabaseClient;
   instanciaId: string;
   payload: UazapiWebhookIncomingPayload;
+  overrideGlobalActive?: boolean;
 }): Promise<{
   status: "processed" | "ignored" | "failed";
   reason: string;
@@ -286,6 +287,7 @@ export async function processarEventoWebhookUazapi(params: {
     await enfileirarAtualizacaoZoomAlunos(supabase, {
       aulaId: alvoAula.id,
       meetingUrl: parsedCmd.url,
+      overrideGlobalActive: params.overrideGlobalActive,
     });
 
     await enfileirarMensagemWhatsapp(supabase, {

@@ -266,6 +266,7 @@ export async function PATCH(request: NextRequest) {
       "lembrete_professor_zoom",
       "lembrete_aluno_aula",
       "aviso_professor_nova_aula",
+      "aviso_aluno_nova_aula",
       "aviso_novo_material",
       "aniversario_aluno",
       "marco_mensal_aluno",

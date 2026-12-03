@@ -71,6 +71,8 @@ async function runTests() {
   const { getCompletedCourseMonthsIfMilestoneToday, isBirthdayTodaySaoPaulo } = await import("../src/lib/whatsapp/templates");
   const {
     enfileirarLembretesAulasProgramadas,
+    enfileirarAvisoAlunosAula,
+    enfileirarAvisoProfessorAula,
     enfileirarAvisoNovoMaterial,
     enfileirarAniversariosEMarcos,
   } = await import("../src/lib/whatsapp/automations");
@@ -80,6 +82,7 @@ async function runTests() {
   const { GET: adminGetHandler } = await import("../src/app/api/admin/integracoes/whatsapp/route");
   const { POST: webhookPostHandler } = await import("../src/app/api/webhooks/whatsapp/uazapi/route");
   const { POST: cronPostHandler } = await import("../src/app/api/cron/whatsapp/process/route");
+  const { POST: aulaEventoPostHandler } = await import("../src/app/api/whatsapp/aulas-evento/route");
 
   console.log("==================================================================");
   console.log("💬 ETAPA W1: SUÍTE DE TESTES WHATSAPP & AUTOMAÇÕES (MOCKED PROVIDER)");
@@ -96,6 +99,7 @@ async function runTests() {
     matriculaSemConsentId?: string;
     aulaSemZoomId?: string;
     aulaCanceladaId?: string;
+    aulaFuturaId?: string;
     materialId?: string;
     instanciaId?: string;
     queueIds: string[];
@@ -371,31 +375,33 @@ async function runTests() {
       .single();
     createdIds.matriculaSemConsentId = mat2?.id;
 
-    // Instância mock conectada para testes do dispatcher & webhook
+    // Instância mock desconectada na tabela real (ativa=false) usada apenas como FK de eventos,
+    // e injetada via DI em memória para nunca interferir no cron real nem na instância real.
     const whSecret = generateHighEntropySecret(32);
     const instTokenMock = `tok_uazapi_mock_${runId}`;
+    const mockEncryptedToken = encryptSecret(instTokenMock);
     const { data: instRow, error: instErr } = await supabaseAdmin
       .from("whatsapp_instancias")
       .insert({
         provider: "whatsapi_uazapi",
         instance_name: `W1-Mock-${runId}`,
         server_url: "https://mock.uazapi.com",
-        token_encrypted: encryptSecret(instTokenMock),
+        token_encrypted: mockEncryptedToken,
         webhook_secret_hash: hashSecret(whSecret),
         webhook_secret_encrypted: encryptSecret(whSecret),
         status: "connected",
-        ativa: true,
+        ativa: false,
       })
       .select("id")
       .single();
     if (instErr || !instRow) throw instErr || new Error("Falha ao criar instância mock");
     createdIds.instanciaId = instRow.id;
-
-    // Habilita integração global temporariamente APENAS com envio mockado
-    await supabaseAdmin
-      .from("whatsapp_configuracoes_globais")
-      .update({ integracao_ativa: true })
-      .eq("id", 1);
+    const overrideInstance = {
+      id: instRow.id,
+      server_url: "https://mock.uazapi.com",
+      token_encrypted: mockEncryptedToken,
+      status: "connected",
+    };
 
     // Aula em 25 min (dentro da janela de 30 min para professor Zoom e 60 min para aluno)
     const nowRef = new Date();
@@ -433,10 +439,13 @@ async function runTests() {
       .single();
     createdIds.aulaCanceladaId = aulaCancelada?.id;
 
-    // TESTES 7, 8, 9, 10, 11, 12
+    // TESTES 7, 8, 9, 10, 11, 12 (escopo estrito às aulas sintéticas do teste)
+    const testAulaIds = [aulaSemZoom.id, ...(aulaCancelada?.id ? [aulaCancelada.id] : [])];
     const enqRes = await enfileirarLembretesAulasProgramadas(supabaseAdmin, {
       now: nowRef,
       windowMarginMinutes: 10,
+      onlyAulaIds: testAulaIds,
+      overrideGlobalActive: true,
     });
 
     const { data: filasAula } = await supabaseAdmin
@@ -490,6 +499,8 @@ async function runTests() {
       const reEnq = await enfileirarLembretesAulasProgramadas(supabaseAdmin, {
         now: nowRef,
         windowMarginMinutes: 10,
+        onlyAulaIds: testAulaIds,
+        overrideGlobalActive: true,
       });
       const { data: filasApos } = await supabaseAdmin
         .from("whatsapp_mensagens_fila")
@@ -517,12 +528,18 @@ async function runTests() {
         supabase: supabaseAdmin,
         now: dispatchNow,
         throttleMs: 0,
+        onlyEntidadeOrigemIds: [aulaSemZoom.id],
+        overrideGlobalActive: true,
+        overrideInstance,
         sendTextImpl: mockSendOk,
       });
       const r2 = await processarFilaWhatsapp({
         supabase: supabaseAdmin,
         now: dispatchNow,
         throttleMs: 0,
+        onlyEntidadeOrigemIds: [aulaSemZoom.id],
+        overrideGlobalActive: true,
+        overrideInstance,
         sendTextImpl: mockSendOk,
       });
       assert.ok(r1.sent >= 2);
@@ -632,6 +649,7 @@ async function runTests() {
       const rOk = await processarEventoWebhookUazapi({
         supabase: supabaseAdmin,
         instanciaId: instRow.id,
+        overrideGlobalActive: true,
         payload: {
           EventType: "messages",
           token: instTokenMock,
@@ -735,6 +753,7 @@ async function runTests() {
     // ------------------------------------------------------------------------
     try {
       const retryKey = `w1_retry_test_${runId}`;
+      const retryEntityId = `retry_scope_${runId}`;
       const { data: insertedMsg } = await supabaseAdmin
         .from("whatsapp_mensagens_fila")
         .insert({
@@ -743,6 +762,8 @@ async function runTests() {
           destinatario_tipo: "aluno",
           destinatario_id: alu1.id,
           telefone_e164: aluConsentPhone,
+          entidade_origem: "teste",
+          entidade_origem_id: retryEntityId,
           mensagem: "Mensagem teste retry backoff",
           estado: "pending",
           max_tentativas: 2,
@@ -752,16 +773,13 @@ async function runTests() {
         .single();
       if (insertedMsg) createdIds.queueIds.push(insertedMsg.id);
 
-      // Limpa envios pendentes anteriores primeiro ou usa sendText mock que falha com 429
-      await supabaseAdmin
-        .from("whatsapp_mensagens_fila")
-        .update({ estado: "sent" })
-        .eq("entidade_origem_id", aulaSemZoom.id);
-
       const resRetry = await processarFilaWhatsapp({
         supabase: supabaseAdmin,
         now: new Date(),
         throttleMs: 0,
+        onlyEntidadeOrigemIds: [retryEntityId],
+        overrideGlobalActive: true,
+        overrideInstance,
         sendTextImpl: async () => ({
           ok: false,
           statusCode: 429,
@@ -804,7 +822,7 @@ async function runTests() {
 
       // Roda automação real sobre nossas fixtures de hoje com horário 23:59 SP simulado
       const lateSpDate = new Date(`${spNow}T23:55:00-03:00`);
-      await enfileirarAniversariosEMarcos(supabaseAdmin, { now: lateSpDate });
+      await enfileirarAniversariosEMarcos(supabaseAdmin, { now: lateSpDate, overrideGlobalActive: true });
 
       const { data: celebMsgs } = await supabaseAdmin
         .from("whatsapp_mensagens_fila")
@@ -873,6 +891,7 @@ async function runTests() {
 
       const envMat = await enfileirarAvisoNovoMaterial(supabaseAdmin, {
         materialId: matRow!.id,
+        overrideGlobalActive: true,
       });
       assert.strictEqual(envMat, 0, "Aluno com opt-out não recebe aviso de material");
       pass("22. PARAR registra opt-out, cancela pendências e bloqueia envios futuros");
@@ -946,6 +965,97 @@ async function runTests() {
     } catch (e) {
       fail("24. Agendador pg_cron + Vault", e);
     }
+
+    // --------------------------------------------------------------------------
+    // 25. Fluxo E2E: Aviso imediato de nova aula agendada ao aluno (24h+) + idempotência + auth
+    // --------------------------------------------------------------------------
+    try {
+      // Garante aluno alu1 novamente elegível após o teste de opt-out (22)
+      await supabaseAdmin
+        .from("alunos")
+        .update({ aceitou_whatsapp: true, whatsapp_opt_out: false, whatsapp_opt_out_em: null })
+        .eq("id", alu1.id);
+
+      const amanhaIso = new Date(Date.now() + 24 * 3600_000).toISOString();
+      const amanhaFimIso = new Date(Date.now() + 25 * 3600_000).toISOString();
+      const { data: aulaFutura, error: afErr } = await supabaseAdmin
+        .from("aulas")
+        .insert({
+          turma_id: createdIds.turmaId!,
+          professor_id: prof1.id,
+          titulo: `Aula Agendada E2E ${runId}`,
+          inicio_em: amanhaIso,
+          fim_em: amanhaFimIso,
+          status: "agendada",
+        })
+        .select("id")
+        .single();
+      assert.strictEqual(afErr, null);
+      assert.ok(aulaFutura?.id);
+      createdIds.aulaFuturaId = aulaFutura!.id;
+
+      const envProf = await enfileirarAvisoProfessorAula(supabaseAdmin, {
+        aulaId: aulaFutura!.id,
+        tipoEvento: "criada",
+        overrideGlobalActive: true,
+      });
+      const envAlunos = await enfileirarAvisoAlunosAula(supabaseAdmin, {
+        aulaId: aulaFutura!.id,
+        tipoEvento: "criada",
+        overrideGlobalActive: true,
+      });
+      assert.strictEqual(envProf, 1, "Professor deve receber aviso imediato da aula agendada");
+      assert.strictEqual(envAlunos, 1, "Somente 1 aluno elegível recebe aviso imediato de aula agendada");
+
+      // Idempotência: segunda chamada não duplica mensagens
+      const envAlunosDup = await enfileirarAvisoAlunosAula(supabaseAdmin, {
+        aulaId: aulaFutura!.id,
+        tipoEvento: "criada",
+        overrideGlobalActive: true,
+      });
+      assert.strictEqual(envAlunosDup, 0);
+
+      const { data: queuedFutura } = await supabaseAdmin
+        .from("whatsapp_mensagens_fila")
+        .select("id, categoria, destinatario_id, mensagem")
+        .eq("entidade_origem_id", aulaFutura!.id);
+      for (const m of queuedFutura || []) createdIds.queueIds.push(m.id);
+
+      const avisoAlunoRow = (queuedFutura || []).find(
+        (m) => m.categoria === "aviso_aluno_nova_aula" && m.destinatario_id === alu1.id
+      );
+      assert.ok(avisoAlunoRow, "Registro aviso_aluno_nova_aula deve existir na fila");
+      assert.ok(avisoAlunoRow.mensagem.includes("Aula Agendada E2E"));
+
+      const mockSentNumbers: string[] = [];
+      const dispatchFutura = await processarFilaWhatsapp({
+        supabase: supabaseAdmin,
+        now: new Date(Date.now() + 5000),
+        throttleMs: 0,
+        onlyEntidadeOrigemIds: [aulaFutura!.id],
+        overrideGlobalActive: true,
+        overrideInstance,
+        sendTextImpl: async (p) => {
+          mockSentNumbers.push(p.number);
+          return { ok: true, statusCode: 200, data: { messageid: `e2e_nova_${mockSentNumbers.length}` } };
+        },
+      });
+      assert.strictEqual(dispatchFutura.sent, 2, "Professor e aluno elegível devem ser enviados com escopo isolado");
+
+      // API /api/whatsapp/aulas-evento bloqueia anônimo
+      const rUnauthEvt = await aulaEventoPostHandler(
+        new NextRequest("http://localhost:3000/api/whatsapp/aulas-evento", {
+          method: "POST",
+          body: JSON.stringify({ aulaIds: [aulaFutura!.id], tipoEvento: "criada" }),
+          headers: { "Content-Type": "application/json" },
+        })
+      );
+      assert.strictEqual(rUnauthEvt.status, 401);
+
+      pass("25. Aviso imediato de aula agendada ao aluno (24h+) enfileirado, enviado com isolamento e idempotente");
+    } catch (e) {
+      fail("25. Aviso imediato aula agendada aluno E2E", e);
+    }
   } finally {
     // Limpeza garantida dos registros temporários de teste
     try {
@@ -999,6 +1109,13 @@ async function runTests() {
       }
       if (createdIds.aulaCanceladaId) {
         await supabaseAdmin.from("aulas").delete().eq("id", createdIds.aulaCanceladaId);
+      }
+      if (createdIds.aulaFuturaId) {
+        await supabaseAdmin
+          .from("whatsapp_mensagens_fila")
+          .delete()
+          .eq("entidade_origem_id", createdIds.aulaFuturaId);
+        await supabaseAdmin.from("aulas").delete().eq("id", createdIds.aulaFuturaId);
       }
       if (createdIds.matriculaComConsentId) {
         await supabaseAdmin.from("matriculas_turmas").delete().eq("id", createdIds.matriculaComConsentId);

@@ -115,6 +115,25 @@ function mapRowToAula(row: AulaDbRow): Aula {
   };
 }
 
+function dispararNotificacaoAulaWhatsapp(
+  aulaIds: string[],
+  tipoEvento: "criada" | "alterada",
+  meetingUrlAtualizado?: string | null
+) {
+  if (typeof window === "undefined" || aulaIds.length === 0) return;
+  fetch("/api/whatsapp/aulas-evento", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      aulaIds,
+      tipoEvento,
+      meetingUrlAtualizado: meetingUrlAtualizado || undefined,
+    }),
+  }).catch(() => {
+    // Falha isolada de notificação WhatsApp nunca bloqueia agendamento
+  });
+}
+
 function notifyMutation() {
   if (typeof window !== "undefined") {
     window.dispatchEvent(
@@ -403,6 +422,7 @@ export const aulaSupabaseRepository: IAulaRepository = {
     }
 
     notifyMutation();
+    dispararNotificacaoAulaWhatsapp([criada.id], "criada", criada.meetingUrl);
     return { success: true, data: criada };
   },
 
@@ -455,7 +475,13 @@ export const aulaSupabaseRepository: IAulaRepository = {
     }
 
     notifyMutation();
-    return { success: true, data: (aulasData as AulaDbRow[]).map(mapRowToAula) };
+    const mapped = (aulasData as AulaDbRow[]).map(mapRowToAula);
+    dispararNotificacaoAulaWhatsapp(
+      mapped.map((a) => a.id),
+      "criada",
+      mapped[0]?.meetingUrl
+    );
+    return { success: true, data: mapped };
   },
 
   async criarMultiplasAulas(
@@ -530,7 +556,13 @@ export const aulaSupabaseRepository: IAulaRepository = {
     }
 
     notifyMutation();
-    return { success: true, data: (aulasData as AulaDbRow[]).map(mapRowToAula) };
+    const mapped = (aulasData as AulaDbRow[]).map(mapRowToAula);
+    dispararNotificacaoAulaWhatsapp(
+      mapped.map((a) => a.id),
+      "criada",
+      mapped[0]?.meetingUrl
+    );
+    return { success: true, data: mapped };
   },
 
   async atualizar(
@@ -591,6 +623,20 @@ export const aulaSupabaseRepository: IAulaRepository = {
     }
 
     notifyMutation();
+    if (
+      dados.data !== undefined ||
+      dados.horario !== undefined ||
+      dados.duracaoMinutos !== undefined ||
+      dados.titulo !== undefined ||
+      dados.meetingUrl !== undefined ||
+      dados.linkZoom !== undefined
+    ) {
+      dispararNotificacaoAulaWhatsapp(
+        [atualizada.id],
+        "alterada",
+        dados.linkZoom || dados.meetingUrl || null
+      );
+    }
     return { success: true, data: atualizada };
   },
 
