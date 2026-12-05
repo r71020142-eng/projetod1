@@ -65,6 +65,7 @@ export function CompactAvaliacaoPendenteCard({ alunoId }: CompactAvaliacaoPenden
     try {
       const res = await avaliacaoAulaRepository.avaliarAula({
         aulaId: pendente.aulaId,
+        alunoId,
         nota,
         comentario: comentario.trim() || undefined,
       });

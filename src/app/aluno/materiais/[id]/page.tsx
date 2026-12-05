@@ -17,7 +17,6 @@ import {
   History,
   Send,
   RotateCcw,
-  Info,
   Volume2,
   Download,
   FileText,
@@ -243,8 +242,10 @@ export default function AlunoMaterialDetalhesPage() {
             </div>
           </div>
 
-          {/* Audio Disclaimer when type is audio */}
-          {material.tipo === "audio" && (
+          {/* Audio Disclaimer when type is audio and no audio file is attached */}
+          {material.tipo === "audio" &&
+            !(Array.isArray(material.arquivos) && material.arquivos.length > 0) &&
+            !material.arquivoUrl && (
             <div className="p-5 rounded-2xl bg-amber-50/80 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-amber-900 font-bold text-sm">
@@ -449,14 +450,6 @@ export default function AlunoMaterialDetalhesPage() {
               </div>
             </div>
           )}
-
-          {/* Cloud Storage Disclaimer */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/60 text-xs text-slate-500 flex items-start gap-2.5">
-            <Info className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
-            <p>
-              <strong className="font-semibold text-slate-700">Downloads e anexos:</strong> O download direto de arquivos em PDF/áudio e o armazenamento de documentos locais serão habilitados após a configuração do serviço de armazenamento em nuvem na infraestrutura.
-            </p>
-          </div>
         </div>
       </div>
     );

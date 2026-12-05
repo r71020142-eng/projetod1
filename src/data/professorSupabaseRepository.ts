@@ -80,6 +80,37 @@ export const professorSupabaseRepository: IProfessorRepository = {
     return (data || []).map((row: ProfessorDbRow) => mapRowToProfessor(row));
   },
 
+  async listarVinculadosAluno(alunoId?: string): Promise<Professor[]> {
+    const supabase = getSupabase();
+
+    const { data, error } = await supabase.rpc("listar_professores_vinculados_aluno", {
+      p_aluno_id: alunoId || null,
+    });
+
+    if (error) {
+      console.warn("[Supabase Professores] Erro ao listar professores vinculados do aluno:", error);
+      return [];
+    }
+
+    return ((data || []) as Array<{
+      id: string;
+      nome_completo: string;
+      avatar_url: string | null;
+      biografia_pedagogica: string | null;
+      idiomas_falados: string[] | null;
+      status: string;
+    }>).map((row) => ({
+      id: row.id,
+      nomeCompleto: row.nome_completo,
+      email: "",
+      biografiaCurta: row.biografia_pedagogica || "",
+      idiomasFalados: row.idiomas_falados || [],
+      status: (row.status || "ativo") as Professor["status"],
+      dataCadastro: "",
+      avatarUrl: row.avatar_url || undefined,
+    }));
+  },
+
   async obterPorId(id: string): Promise<Professor | null> {
     const supabase = getSupabase();
 

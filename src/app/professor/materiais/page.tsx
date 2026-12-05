@@ -147,6 +147,7 @@ export default function ProfessorMateriaisPage() {
     try {
       let arquivoUrlFinal: string | null = null;
       let arquivoNomeFinal: string | null = null;
+      let arquivosFinal: Array<{ url: string; nome: string; tamanho?: number; tipo?: string }> = [];
 
       // Se enviou arquivo físico, usa a rota segura de upload da S0
       if (arquivo) {
@@ -167,8 +168,29 @@ export default function ProfessorMateriaisPage() {
           return;
         }
 
-        arquivoUrlFinal = uploadJson.data?.publicUrl || uploadJson.data?.path || null;
-        arquivoNomeFinal = uploadJson.data?.originalName || arquivo.name;
+        const primeiroUpload = Array.isArray(uploadJson.files) ? uploadJson.files[0] : null;
+        arquivoUrlFinal =
+          primeiroUpload?.url ||
+          uploadJson.url ||
+          uploadJson.data?.publicUrl ||
+          uploadJson.data?.path ||
+          null;
+        arquivoNomeFinal =
+          primeiroUpload?.fileName ||
+          uploadJson.fileName ||
+          uploadJson.data?.originalName ||
+          arquivo.name;
+
+        if (arquivoUrlFinal) {
+          arquivosFinal = [
+            {
+              url: arquivoUrlFinal,
+              nome: arquivoNomeFinal || arquivo.name,
+              tamanho: primeiroUpload?.size || uploadJson.size || arquivo.size,
+              tipo: primeiroUpload?.type || uploadJson.type || tipo,
+            },
+          ];
+        }
       }
 
       const supabase = getBrowserSupabaseClient();
@@ -190,6 +212,7 @@ export default function ProfessorMateriaisPage() {
         link_externo: linkExterno.trim() || null,
         arquivo_url: arquivoUrlFinal,
         arquivo_nome: arquivoNomeFinal,
+        arquivos: arquivosFinal,
       });
 
       if (insertError) {

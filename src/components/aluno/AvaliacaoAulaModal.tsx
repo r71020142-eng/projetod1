@@ -27,7 +27,6 @@ export function AvaliacaoAulaModal({
   onSuccess,
 }: AvaliacaoAulaModalProps) {
   const { formatDateTime } = useLanguage();
-  void alunoId;
 
   const [nota, setNota] = useState<number>(5);
   const [comentario, setComentario] = useState<string>("");
@@ -78,6 +77,7 @@ export function AvaliacaoAulaModal({
     try {
       const res = await avaliacaoAulaRepository.avaliarAula({
         aulaId: aula.id,
+        alunoId,
         nota,
         comentario: comentario.trim() || undefined,
       });

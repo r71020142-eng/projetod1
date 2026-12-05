@@ -158,7 +158,13 @@ export async function getAlunoDashboardData(alunoId?: string): Promise<AlunoDash
 
     if (proxima) {
       const turma = await turmaRepository.obterPorId(proxima.turmaId);
-      const prof = await professorRepository.obterPorId(proxima.professorId);
+      let prof = await professorRepository.obterPorId(proxima.professorId);
+      if (!prof && professorRepository.listarVinculadosAluno) {
+        const linkedProfs = await professorRepository
+          .listarVinculadosAluno(targetAlunoId)
+          .catch(() => []);
+        prof = linkedProfs.find((p) => p.id === proxima.professorId) || null;
+      }
 
       const dataObj = new Date(`${proxima.data}T${proxima.horario}`);
       const hoje = new Date();
@@ -179,8 +185,8 @@ export async function getAlunoDashboardData(alunoId?: string): Promise<AlunoDash
         titulo: proxima.titulo,
         dataTexto,
         horario: proxima.horario,
-        professorNome: prof ? `Professor ${prof.nomeCompleto.split(" ")[0]}` : "Professor MTD",
-        professorTitulo: "Professor MTD",
+        professorNome: prof ? prof.nomeCompleto : "Docente da turma",
+        professorTitulo: "Docente",
         professorAvatar: "/teacher-hd.jpg",
         status: "confirmada",
         meetingUrl: proxima.linkZoom,

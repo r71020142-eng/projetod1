@@ -78,7 +78,9 @@ export default function MinhasAulasPage() {
       const [listTurmas, listAulas, listProfs, freqData, listAvaliacoes] = await Promise.all([
         turmaRepository.listarPorAluno(alunoId),
         aulaRepository.listarPorAluno(alunoId),
-        professorRepository.listar(),
+        professorRepository.listarVinculadosAluno
+          ? professorRepository.listarVinculadosAluno(alunoId)
+          : professorRepository.listar(),
         aulaRepository.calcularFrequenciaAluno(alunoId),
         avaliacaoAulaRepository.listarPorAluno(alunoId),
       ]);
@@ -288,7 +290,13 @@ export default function MinhasAulasPage() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <User className="h-4 w-4 text-indigo-200" />
-                    <span>Prof. {prof?.nomeCompleto || "Lucas Ferreira"}</span>
+                    <span>
+                      {prof?.nomeCompleto
+                        ? `Prof. ${prof.nomeCompleto}`
+                        : locale === "en"
+                        ? "Class Teacher"
+                        : "Docente da turma"}
+                    </span>
                   </div>
                   {turma && (
                     <div className="flex items-center gap-1.5">
@@ -425,7 +433,9 @@ export default function MinhasAulasPage() {
                           : (locale === "en" ? "Teacher: " : "Professor: ")}
                         {profs.length > 0
                           ? profs.map((p) => p.nomeCompleto).join(", ")
-                          : "Lucas Ferreira"}
+                          : locale === "en"
+                          ? "Class Teacher"
+                          : "Docente da turma"}
                       </span>
                       <span>
                         {locale === "en" ? "Level" : "Nível"}: {tItem.nivel === "nao_definido" ? (locale === "en" ? "Not set" : "Não definido") : tItem.nivel}
@@ -478,7 +488,13 @@ export default function MinhasAulasPage() {
                       <span>•</span>
                       <span>{turma?.nome}</span>
                       <span>•</span>
-                      <span>Prof. {prof?.nomeCompleto || "Lucas Ferreira"}</span>
+                      <span>
+                        {prof?.nomeCompleto
+                          ? `Prof. ${prof.nomeCompleto}`
+                          : locale === "en"
+                          ? "Class Teacher"
+                          : "Docente da turma"}
+                      </span>
                     </div>
                   </div>
 
@@ -553,7 +569,13 @@ export default function MinhasAulasPage() {
                       <span>•</span>
                       <span>{turma?.nome}</span>
                       <span>•</span>
-                      <span>Prof. {prof?.nomeCompleto || "Lucas Ferreira"}</span>
+                      <span>
+                        {prof?.nomeCompleto
+                          ? `Prof. ${prof.nomeCompleto}`
+                          : locale === "en"
+                          ? "Class Teacher"
+                          : "Docente da turma"}
+                      </span>
                     </div>
 
                     {aula.topicoTrabalhado && (

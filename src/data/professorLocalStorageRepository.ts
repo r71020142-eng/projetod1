@@ -107,6 +107,10 @@ export const professorLocalStorageRepository: IProfessorRepository = {
     );
   },
 
+  async listarVinculadosAluno(): Promise<Professor[]> {
+    return loadFromStorage();
+  },
+
   async obterPorId(id: string): Promise<Professor | null> {
     const list = loadFromStorage();
     const item = list.find((p) => p.id === id);

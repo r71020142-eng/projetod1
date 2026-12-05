@@ -18,6 +18,14 @@ export const professorRepository: IProfessorRepository = {
     return getProfessorRepository().listar(filters);
   },
 
+  listarVinculadosAluno(alunoId?: string): Promise<Professor[]> {
+    const repo = getProfessorRepository();
+    if (repo.listarVinculadosAluno) {
+      return repo.listarVinculadosAluno(alunoId);
+    }
+    return repo.listar();
+  },
+
   obterPorId(id: string): Promise<Professor | null> {
     return getProfessorRepository().obterPorId(id);
   },

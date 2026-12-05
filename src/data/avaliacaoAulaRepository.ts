@@ -1,17 +1,16 @@
 import { AvaliacaoAula, StatusAvaliacaoAula, OperationResult } from "@/types";
 import { getAcademicAgendaDataSource } from "./repositoryFactory";
 import { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { utcToLocal } from "@/lib/dateUtils";
 
 interface AulaComRelacoes {
   id: string;
   titulo?: string;
-  data?: string;
-  horario?: string;
+  inicio_em?: string;
   status?: string;
   turma_id?: string;
   professor_id?: string;
   turmas?: { id: string; nome: string } | null;
-  professores?: { id: string; nome_completo: string } | null;
 }
 
 interface AvaliacaoDbRow {
@@ -149,27 +148,32 @@ function notifyMutation() {
 }
 
 export const avaliacaoAulaRepository = {
-  async obterPorAulaEAluno(aulaId: string, alunoId: string): Promise<AvaliacaoAula | null> {
+  async obterPorAulaEAluno(aulaId: string, alunoId?: string): Promise<AvaliacaoAula | null> {
+    if (!aulaId) return null;
     const dataSource = getAcademicAgendaDataSource();
 
     if (dataSource === "local") {
       const list = loadFromLocalStorage();
-      return list.find((a) => a.aulaId === aulaId && a.alunoId === alunoId) || null;
+      return list.find((a) => a.aulaId === aulaId && (!alunoId || a.alunoId === alunoId)) || null;
     }
 
     try {
       const client = createBrowserSupabaseClient();
       if (!client) {
         const list = loadFromLocalStorage();
-        return list.find((a) => a.aulaId === aulaId && a.alunoId === alunoId) || null;
+        return list.find((a) => a.aulaId === aulaId && (!alunoId || a.alunoId === alunoId)) || null;
       }
 
-      const { data, error } = await client
+      let query = client
         .from("avaliacoes_aulas")
         .select("*")
-        .eq("aula_id", aulaId)
-        .eq("aluno_id", alunoId)
-        .maybeSingle();
+        .eq("aula_id", aulaId);
+
+      if (alunoId && alunoId.trim()) {
+        query = query.eq("aluno_id", alunoId.trim());
+      }
+
+      const { data, error } = await query.maybeSingle();
 
       if (error || !data) return null;
       return mapRowToAvaliacao(data as AvaliacaoDbRow);
@@ -293,6 +297,7 @@ export const avaliacaoAulaRepository = {
    */
   async avaliarAula(params: {
     aulaId: string;
+    alunoId?: string;
     nota: number;
     comentario?: string;
   }): Promise<OperationResult<AvaliacaoAula>> {
@@ -348,7 +353,8 @@ export const avaliacaoAulaRepository = {
       }
 
       // Busca a avaliação completa recém gravada
-      const novaAv = await this.obterPorAulaEAluno(params.aulaId, (data as { aluno_id?: string })?.aluno_id || "");
+      const resolvedAlunoId = (data as { aluno_id?: string })?.aluno_id || params.alunoId || undefined;
+      const novaAv = await this.obterPorAulaEAluno(params.aulaId, resolvedAlunoId);
       notifyMutation();
 
       return {
@@ -356,7 +362,7 @@ export const avaliacaoAulaRepository = {
         data: novaAv || {
           id: (data as { id?: string })?.id || `aval-${Date.now()}`,
           aulaId: params.aulaId,
-          alunoId: "",
+          alunoId: resolvedAlunoId || "",
           nota: params.nota,
           comentario: params.comentario?.trim() || undefined,
           status: params.nota <= 2 ? "requer_atencao" : "pendente_analise",
@@ -382,34 +388,41 @@ export const avaliacaoAulaRepository = {
       const client = createBrowserSupabaseClient();
       if (!client) return [];
 
-      // 1. Busca presenças confirmadas em aulas concluídas
-      const { data: presencas, error: presencasErr } = await client
-        .from("presencas_aulas")
-        .select(`
-          aula_id,
-          status,
-          aulas (
-            id,
-            titulo,
-            data,
-            horario,
-            status,
-            turma_id,
-            professor_id,
-            turmas ( id, nome ),
-            professores ( id, nome_completo )
-          )
-        `)
-        .eq("aluno_id", alunoId)
-        .eq("status", "presente");
+      // 1. Busca presenças confirmadas em aulas concluídas + professores vinculados em paralelo
+      const [{ data: presencas, error: presencasErr }, { data: linkedProfs }, { data: avaliadas }] =
+        await Promise.all([
+          client
+            .from("presencas_aulas")
+            .select(`
+              aula_id,
+              status,
+              aulas (
+                id,
+                titulo,
+                inicio_em,
+                status,
+                turma_id,
+                professor_id,
+                turmas ( id, nome )
+              )
+            `)
+            .eq("aluno_id", alunoId)
+            .eq("status", "presente"),
+          client.rpc("listar_professores_vinculados_aluno", { p_aluno_id: alunoId }),
+          client
+            .from("avaliacoes_aulas")
+            .select("aula_id")
+            .eq("aluno_id", alunoId),
+        ]);
 
       if (presencasErr || !presencas) return [];
 
-      // 2. Busca IDs de aulas já avaliadas pelo aluno
-      const { data: avaliadas } = await client
-        .from("avaliacoes_aulas")
-        .select("aula_id")
-        .eq("aluno_id", alunoId);
+      const profMap = new Map(
+        ((linkedProfs || []) as Array<{ id: string; nome_completo: string }>).map((pr) => [
+          pr.id,
+          pr.nome_completo,
+        ])
+      );
 
       const avaliadasSet = new Set((avaliadas || []).map((a: { aula_id: string }) => a.aula_id));
 
@@ -420,15 +433,17 @@ export const avaliacaoAulaRepository = {
         if (!aula || aula.status !== "concluida") continue;
         if (avaliadasSet.has(aula.id)) continue;
 
+        const localDateTime = aula.inicio_em ? utcToLocal(aula.inicio_em) : { date: "", time: "" };
+
         pendentes.push({
           aulaId: aula.id,
           titulo: aula.titulo || "Aula Concluída",
-          data: aula.data || "",
-          horario: aula.horario || "",
+          data: localDateTime.date,
+          horario: localDateTime.time,
           turmaId: aula.turma_id || undefined,
           turmaNome: aula.turmas?.nome || undefined,
           professorId: aula.professor_id || undefined,
-          professorNome: aula.professores?.nome_completo || undefined,
+          professorNome: aula.professor_id ? profMap.get(aula.professor_id) : undefined,
         });
       }
 

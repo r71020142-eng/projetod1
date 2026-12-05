@@ -99,6 +99,7 @@ export interface IAlunoRepository {
 
 export interface IProfessorRepository {
   listar(filters?: ProfessorFilters): Promise<Professor[]>;
+  listarVinculadosAluno?(alunoId?: string): Promise<Professor[]>;
   obterPorId(id: string): Promise<Professor | null>;
   criar(dados: Omit<Professor, "id" | "dataCadastro"> & { senha?: string }): Promise<OperationResult<Professor>>;
   atualizar(

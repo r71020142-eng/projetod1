@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { utcToLocal } from "@/lib/dateUtils";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ interface AvaliacaoQueryRow {
   justificativa_invalidacao: string | null;
   created_at: string;
   updated_at: string;
-  aulas: { id: string; titulo: string; data: string; horario: string; status: string } | null;
+  aulas: { id: string; titulo: string; inicio_em: string; status: string } | null;
   turmas: { id: string; nome: string } | null;
   alunos: { id: string; nome_completo: string; email: string } | null;
   professores: { id: string; nome_completo: string; email: string } | null;
@@ -107,7 +108,7 @@ export async function GET(req: NextRequest) {
         justificativa_invalidacao,
         created_at,
         updated_at,
-        aulas ( id, titulo, data, horario, status ),
+        aulas ( id, titulo, inicio_em, status ),
         turmas ( id, nome ),
         alunos ( id, nome_completo, email ),
         professores ( id, nome_completo, email )
@@ -134,31 +135,34 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Erro ao listar avaliações" }, { status: 500 });
     }
 
-    let avaliacoes = ((rows as unknown as AvaliacaoQueryRow[]) || []).map((row) => ({
-      id: row.id,
-      aulaId: row.aula_id,
-      aulaTitulo: row.aulas?.titulo || "Aula",
-      aulaData: row.aulas?.data || "",
-      aulaHorario: row.aulas?.horario || "",
-      turmaId: row.turma_id,
-      turmaNome: row.turmas?.nome || "Sem Turma",
-      alunoId: row.aluno_id,
-      alunoNome: row.alunos?.nome_completo || "Aluno não identificado",
-      alunoEmail: row.alunos?.email || "",
-      professorId: row.professor_id,
-      professorNome: row.professores?.nome_completo || "Docente não atribuído",
-      nota: row.nota || 5,
-      comentario: row.comentario || null,
-      status: row.status,
-      observacaoInterna: row.observacao_interna || null,
-      analisadoPor: row.analisado_por || null,
-      analisadoEm: row.analisado_em || null,
-      invalidadoPor: row.invalidado_por || null,
-      invalidadoEm: row.invalidado_em || null,
-      justificativaInvalidacao: row.justificativa_invalidacao || null,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
-    }));
+    let avaliacoes = ((rows as unknown as AvaliacaoQueryRow[]) || []).map((row) => {
+      const localDataHora = row.aulas?.inicio_em ? utcToLocal(row.aulas.inicio_em) : null;
+      return {
+        id: row.id,
+        aulaId: row.aula_id,
+        aulaTitulo: row.aulas?.titulo || "Aula",
+        aulaData: localDataHora?.date || "",
+        aulaHorario: localDataHora?.time || "",
+        turmaId: row.turma_id,
+        turmaNome: row.turmas?.nome || "Sem Turma",
+        alunoId: row.aluno_id,
+        alunoNome: row.alunos?.nome_completo || "Aluno não identificado",
+        alunoEmail: row.alunos?.email || "",
+        professorId: row.professor_id,
+        professorNome: row.professores?.nome_completo || "Docente não atribuído",
+        nota: row.nota || 5,
+        comentario: row.comentario || null,
+        status: row.status,
+        observacaoInterna: row.observacao_interna || null,
+        analisadoPor: row.analisado_por || null,
+        analisadoEm: row.analisado_em || null,
+        invalidadoPor: row.invalidado_por || null,
+        invalidadoEm: row.invalidado_em || null,
+        justificativaInvalidacao: row.justificativa_invalidacao || null,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+      };
+    });
 
     if (busca) {
       avaliacoes = avaliacoes.filter((item) =>

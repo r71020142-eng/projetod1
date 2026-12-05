@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { getAlunoDashboardData, gamificacaoRepository } from "@/data/api";
 import { getServerIdentity } from "@/lib/auth/session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { obterProximaAulaAlunoServer } from "@/lib/aluno/serverProximaAula";
 import { calcularPlanoDiario, ContextoPlanoDiario } from "@/data/planoDiarioMotor";
 import { StudentDashboardGreeting } from "@/components/aluno/dashboard/StudentDashboardGreeting";
 import { CompactNextClassCard } from "@/components/aluno/dashboard/CompactNextClassCard";
@@ -27,9 +28,10 @@ export default async function AlunoDashboardPage() {
     ? identity.alunoId || ""
     : identity?.alunoId || "alu-001";
 
-  const [data, conquistasAluno] = await Promise.all([
+  const [data, conquistasAluno, proximaAulaServer] = await Promise.all([
     getAlunoDashboardData(targetAlunoId),
     gamificacaoRepository.listarConquistasAluno(targetAlunoId).catch(() => []),
+    obterProximaAulaAlunoServer(identity, targetAlunoId),
   ]);
 
   const conquistaDestaque = conquistasAluno[0];
@@ -249,7 +251,7 @@ export default async function AlunoDashboardPage() {
       />
 
       {/* 6. Próxima aula em barra horizontal compacta */}
-      <CompactNextClassCard aula={data.proximaAula} />
+      <CompactNextClassCard aula={proximaAulaServer ?? data.proximaAula} />
 
       {/* 7. Resumo semanal compacto */}
       <StudentWeeklySummary

@@ -18,8 +18,6 @@ interface TurmaRow {
   nome: string;
   modalidade: string | null;
   nivel: string | null;
-  dias_semana: string[] | null;
-  horario: string | null;
   status: string | null;
   professor_id: string | null;
   professores_ids: string[] | null;
@@ -43,8 +41,6 @@ interface TurmaCardData {
   nome: string;
   modalidade: string;
   nivel: string;
-  diasSemana: string[];
-  horario: string;
   status: string;
   totalAlunos: number;
   proximaAula?: {
@@ -82,7 +78,7 @@ export default function ProfessorTurmasPage() {
         // Consulta turmas do professor (responsável ou co-docente)
         const { data: turmasData, error: turmasError } = await supabase
           .from("turmas")
-          .select("id, nome, modalidade, nivel, dias_semana, horario, status, professor_id, professores_ids")
+          .select("id, nome, modalidade, nivel, status, professor_id, professores_ids")
           .or(`professor_id.eq.${profId},professores_ids.cs.{${profId}}`)
           .neq("status", "arquivada")
           .order("nome", { ascending: true });
@@ -135,8 +131,6 @@ export default function ProfessorTurmasPage() {
               nome: t.nome,
               modalidade: t.modalidade || "grupo",
               nivel: t.nivel || "A1",
-              diasSemana: t.dias_semana || [],
-              horario: t.horario || "--:--",
               status: t.status || "ativa",
               totalAlunos: alunosCount,
               proximaAula: proxInfo,
@@ -238,10 +232,12 @@ export default function ProfessorTurmasPage() {
                     </span>
                   </div>
 
-                  {turma.horario && (
+                  {turma.proximaAula && (
                     <div className="flex items-center gap-2">
                       <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                      <span>Horário padrão: {turma.horario}</span>
+                      <span>
+                        Próxima: {turma.proximaAula.titulo} ({turma.proximaAula.horario})
+                      </span>
                     </div>
                   )}
                 </div>

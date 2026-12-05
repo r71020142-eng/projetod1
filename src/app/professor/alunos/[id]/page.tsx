@@ -379,6 +379,72 @@ export default function ProfessorAlunoDetalhePage() {
         </div>
       </div>
 
+      {/* Background do Aluno (Perfil Pedagógico) */}
+      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-slate-900">Background do Aluno</h2>
+          <span className="text-[11px] font-medium text-slate-400">Informações informadas no cadastro</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+              Idade
+            </span>
+            <span className="text-slate-800 font-medium mt-0.5 block">
+              {aluno.idade ? `${aluno.idade} anos` : "Não informado"}
+            </span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+              Profissão
+            </span>
+            <span className="text-slate-800 font-medium mt-0.5 block">
+              {aluno.profissao || "Não informado"}
+            </span>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+              Objetivo no Idioma
+            </span>
+            <span className="text-slate-800 font-medium mt-0.5 block">
+              {aluno.objetivo || "Não informado"}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+              Interesses
+            </span>
+            <p className="text-slate-700 leading-relaxed">
+              {aluno.interesses || "Nenhum interesse informado."}
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+              Sobre o Aluno
+            </span>
+            <p className="text-slate-700 leading-relaxed">
+              {aluno.sobre_aluno || "Nenhuma descrição adicional informada."}
+            </p>
+          </div>
+        </div>
+
+        {aluno.biografia && (
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1 text-xs">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+              Biografia
+            </span>
+            <p className="text-slate-700 leading-relaxed">{aluno.biografia}</p>
+          </div>
+        )}
+      </div>
+
       {/* Observação Pedagógica Própria do Professor */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-3">
         <div className="flex items-center justify-between">
