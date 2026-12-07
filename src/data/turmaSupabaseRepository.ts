@@ -12,6 +12,8 @@ import { professorRepository } from "./professorRepository";
 import { alunoRepository } from "./alunoRepository";
 import { validateTurmaInput, normalizeText } from "./validators";
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 interface TurmaDbRow {
   id: string;
   nome: string;
@@ -170,6 +172,10 @@ export const turmaSupabaseRepository: ITurmaRepository = {
   },
 
   async listarPorAluno(alunoId: string): Promise<Turma[]> {
+    if (!alunoId || !UUID_REGEX.test(alunoId)) {
+      return [];
+    }
+
     const supabase = getSupabase();
 
     // 1. Busca IDs de turmas com matrícula ativa do aluno

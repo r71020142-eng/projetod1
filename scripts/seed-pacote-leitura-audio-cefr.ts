@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { computeTextHash, normalizeAudioText } from "../src/lib/audioFidelity";
 
 try {
@@ -1657,7 +1657,8 @@ function synthesizeMp3(texto: string, voiceId: string, rate: string, outPath: st
 }
 
 async function uploadAudioToStorage(
-  sb: ReturnType<typeof createClient>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  sb: SupabaseClient<any, any, any>,
   slug: string,
   buffer: Buffer,
   textoHash: string

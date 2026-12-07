@@ -2,6 +2,8 @@ import { SessaoEstudoResumo } from "@/types";
 import { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { SupabaseClient } from "@supabase/supabase-js";
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 interface SessaoDbRow {
   id: string;
   aluno_id: string;
@@ -46,8 +48,12 @@ export const sessaoEstudoSupabaseRepository = {
     dados: Omit<SessaoEstudoResumo, "id">,
     clientOverride?: SupabaseClient
   ): Promise<SessaoEstudoResumo> {
-    const supabase = getSupabase(clientOverride);
     const id = `sessao-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    if (!dados.alunoId || !UUID_REGEX.test(dados.alunoId)) {
+      return { id, ...dados };
+    }
+
+    const supabase = getSupabase(clientOverride);
     const nowIso = new Date().toISOString();
 
     const payload = {
@@ -87,6 +93,10 @@ export const sessaoEstudoSupabaseRepository = {
     baralhoId?: string,
     clientOverride?: SupabaseClient
   ): Promise<SessaoEstudoResumo[]> {
+    if (!alunoId || !UUID_REGEX.test(alunoId)) {
+      return [];
+    }
+
     const supabase = getSupabase(clientOverride);
     let query = supabase
       .from("sessoes_estudo_srs")

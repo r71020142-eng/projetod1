@@ -4,6 +4,8 @@ import { type FilaEstudoBaralhoResultado } from "./progressoCartaoLocalStorageRe
 import { inicializarProgressoCartao, processarRespostaSRS } from "./srsAlgorithm";
 import { SupabaseClient } from "@supabase/supabase-js";
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 interface ProgressoDbRow {
   id: string;
   aluno_id: string;
@@ -48,6 +50,10 @@ function getSupabase(clientOverride?: SupabaseClient) {
 
 export const progressoCartaoSupabaseRepository = {
   async obterProgresso(alunoId: string, cartaoId: string, clientOverride?: SupabaseClient): Promise<CartaoProgressoAluno | null> {
+    if (!alunoId || !UUID_REGEX.test(alunoId)) {
+      return null;
+    }
+
     const supabase = getSupabase(clientOverride);
     const { data, error } = await supabase
       .from("progresso_cartoes_alunos")
@@ -108,18 +114,22 @@ export const progressoCartaoSupabaseRepository = {
       atualizadoEm: String(row.updated_at),
     }));
 
-    const { data, error } = await supabase
-      .from("progresso_cartoes_alunos")
-      .select("*")
-      .eq("aluno_id", alunoId)
-      .eq("baralho_id", baralhoId);
+    let data: ProgressoDbRow[] | null = null;
+    if (alunoId && UUID_REGEX.test(alunoId)) {
+      const res = await supabase
+        .from("progresso_cartoes_alunos")
+        .select("*")
+        .eq("aluno_id", alunoId)
+        .eq("baralho_id", baralhoId);
 
-    if (error) {
-      throw new Error(`[Supabase SRS] Erro ao carregar fila de estudo para baralho ${baralhoId}: ${error.message}`);
+      if (res.error) {
+        throw new Error(`[Supabase SRS] Erro ao carregar fila de estudo para baralho ${baralhoId}: ${res.error.message}`);
+      }
+      data = res.data as ProgressoDbRow[] | null;
     }
 
     const progressosMap: Record<string, CartaoProgressoAluno> = {};
-    const rows = ((data || []) as unknown as ProgressoDbRow[]).map(mapRowToProgresso);
+    const rows = (data || []).map(mapRowToProgresso);
     for (const p of rows) {
       progressosMap[p.cartaoId] = p;
     }
@@ -201,6 +211,16 @@ export const progressoCartaoSupabaseRepository = {
       inicializarProgressoCartao(alunoId, cartaoId, baralhoId, dataReferencia);
 
     const resultado = processarRespostaSRS(progressoAtual, resposta, dataReferencia);
+    if (!alunoId || !UUID_REGEX.test(alunoId)) {
+      return {
+        progresso: resultado.novoProgresso,
+        historicoId: `preview-rev-${Date.now()}`,
+        reagendadoParaRevisao: resultado.reagendadoParaRevisao,
+        reagendadoMinutos: resultado.reagendadoMinutos,
+        reagendadoMesmaSessao: resultado.reagendadoMesmaSessao,
+      };
+    }
+
     const supabase = getSupabase(clientOverride);
 
     // Upsert no progresso
