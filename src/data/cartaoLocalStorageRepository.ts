@@ -100,6 +100,14 @@ export const cartaoLocalStorageRepository = {
         dica: dados.dica?.trim() || undefined,
         pronuncia: dados.pronuncia?.trim() || undefined,
         linkAudio: dados.linkAudio?.trim() || undefined,
+        alternativas:
+          Array.isArray(dados.alternativas) && dados.alternativas.length >= 2
+            ? dados.alternativas.map((a) => a.trim()).filter(Boolean)
+            : undefined,
+        respostaCorreta:
+          Array.isArray(dados.alternativas) && dados.alternativas.length >= 2
+            ? dados.respostaCorreta?.trim() || undefined
+            : undefined,
         tags: dados.tags || list[index].tags,
         status: dados.status || list[index].status,
         atualizadoEm: nowIso,
@@ -120,6 +128,14 @@ export const cartaoLocalStorageRepository = {
         dica: dados.dica?.trim() || undefined,
         pronuncia: dados.pronuncia?.trim() || undefined,
         linkAudio: dados.linkAudio?.trim() || undefined,
+        alternativas:
+          Array.isArray(dados.alternativas) && dados.alternativas.length >= 2
+            ? dados.alternativas.map((a) => a.trim()).filter(Boolean)
+            : undefined,
+        respostaCorreta:
+          Array.isArray(dados.alternativas) && dados.alternativas.length >= 2
+            ? dados.respostaCorreta?.trim() || undefined
+            : undefined,
         tags: dados.tags || [],
         status: dados.status || "ativo",
         criadoEm: nowIso,
@@ -179,6 +195,8 @@ export const cartaoLocalStorageRepository = {
       traducao?: string;
       dica?: string;
       pronuncia?: string;
+      alternativas?: string[];
+      respostaCorreta?: string;
       tags?: string[];
     }>
   ): Promise<OperationResult<Cartao[]>> {
@@ -204,6 +222,14 @@ export const cartaoLocalStorageRepository = {
         traducao: item.traducao?.trim() || undefined,
         dica: item.dica?.trim() || undefined,
         pronuncia: item.pronuncia?.trim() || undefined,
+        alternativas:
+          Array.isArray(item.alternativas) && item.alternativas.length >= 2
+            ? item.alternativas.map((a) => a.trim()).filter(Boolean)
+            : undefined,
+        respostaCorreta:
+          Array.isArray(item.alternativas) && item.alternativas.length >= 2
+            ? item.respostaCorreta?.trim() || undefined
+            : undefined,
         tags: item.tags || [],
         status: "ativo",
         criadoEm: nowIso,

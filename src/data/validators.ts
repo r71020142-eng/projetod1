@@ -1131,6 +1131,28 @@ export function validateCartaoInput(
     }
   }
 
+  const alternativasLimpas = Array.isArray(dados.alternativas)
+    ? dados.alternativas.map((a) => a.trim()).filter((a) => a.length > 0)
+    : [];
+  const respostaLimpa = dados.respostaCorreta ? dados.respostaCorreta.trim() : "";
+
+  if (alternativasLimpas.length > 0 || respostaLimpa.length > 0) {
+    if (alternativasLimpas.length < 2) {
+      errors.alternativas = "Informe pelo menos 2 alternativas não vazias.";
+    } else {
+      const unicas = new Set(alternativasLimpas.map((a) => a.toLowerCase()));
+      if (unicas.size !== alternativasLimpas.length) {
+        errors.alternativas = "As alternativas do cartão não podem ser repetidas.";
+      }
+    }
+
+    if (!respostaLimpa) {
+      errors.respostaCorreta = "Selecione uma única resposta correta dentre as alternativas.";
+    } else if (!alternativasLimpas.some((a) => a === respostaLimpa)) {
+      errors.respostaCorreta = "A resposta correta deve corresponder exatamente a uma das alternativas.";
+    }
+  }
+
   return {
     isValid: Object.keys(errors).length === 0,
     errors,
@@ -1167,7 +1189,7 @@ function parseCSVRow(text: string): string[] {
 
 /**
  * Processamento e validação de CSV no navegador (sem envio a servidores externos)
- * Formato esperado: frente,verso,exemplo,traducao,dica,pronuncia,tags
+ * Formato esperado: frente,verso,exemplo,traducao,dica,pronuncia,tags[,alternativas,resposta_correta]
  */
 export function parseAndValidateCSV(
   csvText: string,
@@ -1215,6 +1237,8 @@ export function parseAndValidateCSV(
     const dica = cols[4] || undefined;
     const pronuncia = cols[5] || undefined;
     const tagsRaw = cols[6] || "";
+    const alternativasRaw = cols[7] || "";
+    const respostaCorretaRaw = (cols[8] || "").trim();
 
     const tags = tagsRaw
       ? tagsRaw
@@ -1222,6 +1246,15 @@ export function parseAndValidateCSV(
           .map((t) => t.trim())
           .filter(Boolean)
       : [];
+
+    const alternativas = alternativasRaw
+      ? alternativasRaw
+          .split(/[;|]/)
+          .map((a) => a.trim())
+          .filter(Boolean)
+      : undefined;
+
+    const respostaCorreta = respostaCorretaRaw || undefined;
 
     const frenteKey = frente.trim().toLowerCase();
 
@@ -1236,6 +1269,8 @@ export function parseAndValidateCSV(
         traducao,
         dica,
         pronuncia,
+        alternativas,
+        respostaCorreta,
         tags,
         status: "invalido",
         erro: !frente.trim()
@@ -1243,6 +1278,41 @@ export function parseAndValidateCSV(
           : "Verso do cartão vazio.",
       });
       continue;
+    }
+
+    // 1b. Validação de alternativas e resposta correta única (se informadas)
+    if ((alternativas && alternativas.length > 0) || respostaCorreta) {
+      const alts = alternativas || [];
+      const uniqueAlts = new Set(alts.map((a) => a.toLowerCase()));
+      let erroMcq: string | null = null;
+      if (alts.length < 2) {
+        erroMcq = "Informe pelo menos 2 alternativas separadas por ';'.";
+      } else if (uniqueAlts.size !== alts.length) {
+        erroMcq = "Alternativas repetidas na mesma linha.";
+      } else if (!respostaCorreta) {
+        erroMcq = "Informe a resposta correta quando houver alternativas.";
+      } else if (!alts.some((a) => a === respostaCorreta)) {
+        erroMcq = "A resposta correta deve coincidir exatamente com uma das alternativas.";
+      }
+
+      if (erroMcq) {
+        totalInvalidos++;
+        itens.push({
+          linha: lineNum,
+          frente,
+          verso,
+          exemplo,
+          traducao,
+          dica,
+          pronuncia,
+          alternativas,
+          respostaCorreta,
+          tags,
+          status: "invalido",
+          erro: erroMcq,
+        });
+        continue;
+      }
     }
 
     // 2. Detecção de duplicidade exata
@@ -1256,6 +1326,8 @@ export function parseAndValidateCSV(
         traducao,
         dica,
         pronuncia,
+        alternativas,
+        respostaCorreta,
         tags,
         status: "duplicado",
         erro: frentesExistentes.has(frenteKey)
@@ -1276,6 +1348,8 @@ export function parseAndValidateCSV(
       traducao,
       dica,
       pronuncia,
+      alternativas,
+      respostaCorreta,
       tags,
       status: "valido",
     });

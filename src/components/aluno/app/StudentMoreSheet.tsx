@@ -7,6 +7,7 @@ import {
   FileText,
   ClipboardCheck,
   Mic2,
+  MessagesSquare,
   Users,
   Award,
   User,
@@ -28,6 +29,12 @@ interface StudentMoreSheetProps {
 }
 
 const SECONDARY_LINKS = [
+  {
+    href: "/aluno/conversacao",
+    label: "Conversação",
+    subtitle: "Simulações guiadas com roteiros prontos",
+    icon: MessagesSquare,
+  },
   {
     href: "/aluno/materiais",
     label: "Materiais",

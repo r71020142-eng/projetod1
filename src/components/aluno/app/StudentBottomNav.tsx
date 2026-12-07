@@ -13,6 +13,7 @@ interface StudentBottomNavProps {
 }
 
 const SECONDARY_ROUTES = [
+  "/aluno/conversacao",
   "/aluno/materiais",
   "/aluno/avaliacoes",
   "/aluno/self-presentation",

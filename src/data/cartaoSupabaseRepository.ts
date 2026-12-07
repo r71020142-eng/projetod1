@@ -12,6 +12,8 @@ interface CartaoDbRow {
   dica: string | null;
   pronuncia: string | null;
   link_audio: string | null;
+  alternativas: string[] | null;
+  resposta_correta: string | null;
   tags: string[];
   status: string;
   created_at: string;
@@ -29,6 +31,8 @@ function mapRowToCartao(row: CartaoDbRow): Cartao {
     dica: row.dica || undefined,
     pronuncia: row.pronuncia || undefined,
     linkAudio: row.link_audio || undefined,
+    alternativas: Array.isArray(row.alternativas) && row.alternativas.length > 0 ? row.alternativas : undefined,
+    respostaCorreta: row.resposta_correta || undefined,
     tags: row.tags || [],
     status: row.status as StatusCartao,
     criadoEm: row.created_at,
@@ -77,6 +81,11 @@ export const cartaoSupabaseRepository = {
 
     try {
       const supabase = getSupabase();
+      const alternativasNormalizadas = Array.isArray(dados.alternativas)
+        ? dados.alternativas.map((a) => a.trim()).filter(Boolean)
+        : [];
+      const respostaCorretaNormalizada = dados.respostaCorreta?.trim() || null;
+
       const payload: Record<string, unknown> = {
         baralho_id: dados.baralhoId,
         frente: dados.frente!.trim(),
@@ -86,6 +95,8 @@ export const cartaoSupabaseRepository = {
         dica: dados.dica?.trim() || null,
         pronuncia: dados.pronuncia?.trim() || null,
         link_audio: dados.linkAudio?.trim() || null,
+        alternativas: alternativasNormalizadas.length >= 2 ? alternativasNormalizadas : null,
+        resposta_correta: alternativasNormalizadas.length >= 2 ? respostaCorretaNormalizada : null,
         tags: dados.tags || [],
         status: dados.status || "ativo",
         updated_at: new Date().toISOString(),
@@ -185,6 +196,8 @@ export const cartaoSupabaseRepository = {
       traducao?: string;
       dica?: string;
       pronuncia?: string;
+      alternativas?: string[];
+      respostaCorreta?: string;
       tags?: string[];
     }>
   ): Promise<OperationResult<Cartao[]>> {
@@ -194,20 +207,28 @@ export const cartaoSupabaseRepository = {
     try {
       const supabase = getSupabase();
       const nowIso = new Date().toISOString();
-      const rows = itensValidos.map((item, idx) => ({
-        id: `card-${Date.now().toString().slice(-6)}-${idx + 1}`,
-        baralho_id: baralhoId,
-        frente: item.frente.trim(),
-        verso: item.verso.trim(),
-        exemplo: item.exemplo?.trim() || null,
-        traducao: item.traducao?.trim() || null,
-        dica: item.dica?.trim() || null,
-        pronuncia: item.pronuncia?.trim() || null,
-        tags: item.tags || [],
-        status: "ativo",
-        created_at: nowIso,
-        updated_at: nowIso,
-      }));
+      const rows = itensValidos.map((item, idx) => {
+        const alts = Array.isArray(item.alternativas)
+          ? item.alternativas.map((a) => a.trim()).filter(Boolean)
+          : [];
+        const resp = item.respostaCorreta?.trim() || null;
+        return {
+          id: `card-${Date.now().toString().slice(-6)}-${idx + 1}`,
+          baralho_id: baralhoId,
+          frente: item.frente.trim(),
+          verso: item.verso.trim(),
+          exemplo: item.exemplo?.trim() || null,
+          traducao: item.traducao?.trim() || null,
+          dica: item.dica?.trim() || null,
+          pronuncia: item.pronuncia?.trim() || null,
+          alternativas: alts.length >= 2 ? alts : null,
+          resposta_correta: alts.length >= 2 ? resp : null,
+          tags: item.tags || [],
+          status: "ativo",
+          created_at: nowIso,
+          updated_at: nowIso,
+        };
+      });
 
       const { data, error } = await supabase.from("cartoes").insert(rows).select();
       if (error) {

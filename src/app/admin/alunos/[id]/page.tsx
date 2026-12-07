@@ -29,6 +29,10 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { DynamicText } from "@/lib/i18n/dynamicTranslator";
 import { Locale } from "@/lib/i18n/translations";
 import {
+  calculateAgeFromBirthDate,
+  mergeSobreAlunoIntoBiografia,
+} from "@/lib/student/studentProfileUtils";
+import {
   Aluno,
   Turma,
   Aula,
@@ -652,15 +656,18 @@ export default function AdminAlunoDetalhesPage() {
             </div>
 
             {/* Quick Badges / Metrics Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
               <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-100">
                 <span className="text-slate-400 block text-[11px] font-medium">
                   {t("age", "Idade")}
                 </span>
                 <span className="font-bold text-slate-900 mt-0.5 block">
-                  {aluno.idade
-                    ? `${aluno.idade} ${t("yearsOld", "anos")}`
-                    : t("notInformed", "Não informada")}
+                  {(() => {
+                    const idadeCalc = calculateAgeFromBirthDate(aluno.dataNascimento, aluno.idade);
+                    return idadeCalc !== null
+                      ? `${idadeCalc} ${t("yearsOld", "anos")}`
+                      : t("notInformed", "Não informada");
+                  })()}
                 </span>
               </div>
 
@@ -672,6 +679,15 @@ export default function AdminAlunoDetalhesPage() {
                   {aluno.dataNascimento
                     ? formatDate(aluno.dataNascimento, { month: "short", day: "numeric", year: "numeric" })
                     : t("notInformed", "Não informada")}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-100">
+                <span className="text-slate-400 block text-[11px] font-medium">
+                  Idioma desejado
+                </span>
+                <span className="font-bold text-slate-900 mt-0.5 block">
+                  {aluno.idiomaDesejado || t("notInformed", "Não informado")}
                 </span>
               </div>
 
@@ -727,29 +743,8 @@ export default function AdminAlunoDetalhesPage() {
               </div>
             </div>
 
-            {/* Narrative sections: Sobre o Aluno, Interesses, Biografia */}
+            {/* Narrative sections: Interesses e Biografia */}
             <div className="space-y-3 pt-1">
-              {/* Sobre o Aluno */}
-              <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-100 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                  <UserCheck className="h-4 w-4 text-indigo-600" />
-                  <span>{t("aboutStudent", "Sobre o Aluno")}</span>
-                </div>
-                <p className="text-xs text-slate-700 leading-relaxed pt-0.5 whitespace-pre-wrap">
-                  {aluno.sobreAluno ? (
-                    backgroundLang !== "pt" ? (
-                      <DynamicText text={aluno.sobreAluno} targetLocale={backgroundLang} />
-                    ) : (
-                      aluno.sobreAluno
-                    )
-                  ) : (
-                    <span className="text-slate-400 italic">
-                      {t("noAdditionalDetails", "Nenhum detalhe adicional informado.")}
-                    </span>
-                  )}
-                </p>
-              </div>
-
               {/* Interesses do Aluno */}
               <div className="p-4 rounded-xl bg-slate-50/80 border border-slate-100 space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
@@ -778,17 +773,24 @@ export default function AdminAlunoDetalhesPage() {
                   <span>{t("biography", "Biografia")}</span>
                 </div>
                 <p className="text-xs text-slate-700 leading-relaxed pt-0.5 whitespace-pre-wrap">
-                  {aluno.biografia ? (
-                    backgroundLang !== "pt" ? (
-                      <DynamicText text={aluno.biografia} targetLocale={backgroundLang} />
-                    ) : (
+                  {(() => {
+                    const bioUnificada = mergeSobreAlunoIntoBiografia(
+                      aluno.sobreAluno,
                       aluno.biografia
-                    )
-                  ) : (
-                    <span className="text-slate-400 italic">
-                      {t("noBiographyInformed", "Nenhuma biografia informada.")}
-                    </span>
-                  )}
+                    );
+                    if (!bioUnificada) {
+                      return (
+                        <span className="text-slate-400 italic">
+                          {t("noBiographyInformed", "Nenhuma biografia informada.")}
+                        </span>
+                      );
+                    }
+                    return backgroundLang !== "pt" ? (
+                      <DynamicText text={bioUnificada} targetLocale={backgroundLang} />
+                    ) : (
+                      bioUnificada
+                    );
+                  })()}
                 </p>
               </div>
             </div>

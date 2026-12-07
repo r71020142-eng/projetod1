@@ -133,6 +133,8 @@ export default function AdminFlashcardsPage() {
       traducao?: string;
       dica?: string;
       pronuncia?: string;
+      alternativas?: string[];
+      respostaCorreta?: string;
       tags?: string[];
     }>
   ): Promise<OperationResult<Cartao[]>> => {

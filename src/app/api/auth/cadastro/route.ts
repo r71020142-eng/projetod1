@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient as createSupabaseJsClient } from "@supabase/supabase-js";
 import { getServerEnv } from "@/lib/env";
 import { formatarParaE164 } from "@/lib/auth/phoneValidation";
+import {
+  validateBirthDate,
+  calculateAgeFromBirthDate,
+  mergeSobreAlunoIntoBiografia,
+  normalizeIdiomaDesejado,
+} from "@/lib/student/studentProfileUtils";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +69,7 @@ export async function POST(req: NextRequest) {
       telefone,
       dataNascimento,
       objetivoIngles,
+      idiomaDesejado,
       nivelDeclarado,
       idade,
       nacionalidade,
@@ -138,13 +145,29 @@ export async function POST(req: NextRequest) {
 
     if (!objetivoIngles || typeof objetivoIngles !== "string") {
       return NextResponse.json(
-        { success: false, error: "Selecione seu objetivo principal com o inglês." },
+        { success: false, error: "Selecione seu objetivo principal." },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      );
+    }
+
+    const dobCheck = validateBirthDate(dataNascimento, { required: true });
+    if (!dobCheck.valid || !dobCheck.normalized) {
+      return NextResponse.json(
+        { success: false, error: dobCheck.error || "Informe uma data de nascimento válida." },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      );
+    }
+
+    const idiomaCheck = normalizeIdiomaDesejado(idiomaDesejado);
+    if (!idiomaCheck.valid) {
+      return NextResponse.json(
+        { success: false, error: idiomaCheck.error || "Idioma inválido." },
         { status: 400, headers: NO_CACHE_HEADERS }
       );
     }
 
     // 4.1. Sanitização dos campos opcionais do perfil pessoal do aluno
-    let idadeNormalizada: number | null = null;
+    let idadeNormalizada: number | null = calculateAgeFromBirthDate(dobCheck.normalized);
     if (idade !== undefined && idade !== null && String(idade).trim() !== "") {
       const parsedIdade = Number(idade);
       if (!Number.isInteger(parsedIdade) || parsedIdade < 1 || parsedIdade > 120) {
@@ -168,6 +191,7 @@ export async function POST(req: NextRequest) {
     const sobreAlunoLimpo = limparTexto(sobreAluno, 2000);
     const interessesLimpos = limparTexto(interesses, 500);
     const biografiaLimpa = limparTexto(biografia, 2000);
+    const biografiaUnificada = mergeSobreAlunoIntoBiografia(sobreAlunoLimpo, biografiaLimpa) || null;
 
     // 5. Cliente de Serviço para Checagem Anti-Enumeração e Persistência
     const adminClient = createSupabaseJsClient(supabaseUrl, secretKey, {
@@ -249,8 +273,9 @@ export async function POST(req: NextRequest) {
         email_normalizado: emailLimpo,
         nome_completo: nomeCompleto.trim(),
         telefone_e164: telefoneE164,
-        data_nascimento: dataNascimento ? String(dataNascimento).trim() : null,
+        data_nascimento: dobCheck.normalized,
         objetivo_ingles: objetivoIngles.trim(),
+        idioma_desejado: idiomaCheck.normalized,
         nivel_declarado: nivelDeclarado ? String(nivelDeclarado).trim() : null,
         idade: idadeNormalizada,
         nacionalidade: nacionalidadeLimpa,
@@ -258,7 +283,7 @@ export async function POST(req: NextRequest) {
         nivel_escolar: nivelEscolarLimpo,
         sobre_aluno: sobreAlunoLimpo,
         interesses: interessesLimpos,
-        biografia: biografiaLimpa,
+        biografia: biografiaUnificada,
         aceitou_termos: true,
         aceitou_whatsapp: Boolean(aceitouWhatsapp),
         versao_termos: "v1.0",

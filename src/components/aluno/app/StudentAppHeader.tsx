@@ -23,6 +23,7 @@ const TAB_ROOTS = new Set([
 function resolveInnerTitle(pathname: string): string {
   if (pathname.startsWith("/aluno/atividades")) return "Atividades";
   if (pathname.startsWith("/aluno/flashcards")) return "Flashcards";
+  if (pathname.startsWith("/aluno/conversacao")) return "Conversação";
   if (pathname.startsWith("/aluno/avaliacoes")) return "Avaliações";
   if (pathname.startsWith("/aluno/self-presentation")) return "Self Presentation";
   if (pathname.startsWith("/aluno/materiais")) return "Materiais";
@@ -38,6 +39,8 @@ function resolveBackHref(pathname: string): string {
   if (pathname.startsWith("/aluno/atividades/")) return "/aluno/atividades";
   if (pathname === "/aluno/flashcards") return "/aluno/praticar";
   if (pathname.startsWith("/aluno/flashcards/")) return "/aluno/flashcards";
+  if (pathname === "/aluno/conversacao") return "/aluno/praticar";
+  if (pathname.startsWith("/aluno/conversacao/")) return "/aluno/conversacao";
   if (pathname === "/aluno/avaliacoes") return "/aluno/praticar";
   if (pathname.startsWith("/aluno/avaliacoes/")) return "/aluno/avaliacoes";
   if (pathname === "/aluno/self-presentation") return "/aluno/praticar";
