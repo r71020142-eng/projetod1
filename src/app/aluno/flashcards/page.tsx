@@ -80,6 +80,16 @@ export default function AlunoFlashcardsPage() {
 
       if (!isMounted) return;
       setFilasMap(filasTemp);
+
+      const sumNovos = Object.values(filasTemp).reduce((acc, f) => acc + f.totalNovos, 0);
+      const sumVencidos = Object.values(filasTemp).reduce((acc, f) => acc + f.totalVencidos, 0);
+      const sumAprendendo = Object.values(filasTemp).reduce((acc, f) => acc + f.totalAprendendo, 0);
+      setMetricas({
+        ...metricasRes,
+        revisoesHoje: Math.max(metricasRes.revisoesHoje, sumVencidos + sumAprendendo),
+        emAprendizado: Math.max(metricasRes.emAprendizado, sumAprendendo),
+        novosDisponiveis: Math.max(metricasRes.novosDisponiveis, sumNovos),
+      });
     } catch (err) {
       console.error("Erro ao carregar flashcards do aluno:", err);
       if (isMounted) {
