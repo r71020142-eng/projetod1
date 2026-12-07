@@ -297,40 +297,66 @@ export default function AlunoPraticarHubPage() {
         )}
       </StudentSection>
 
-      {/* 3. Conversação / Self Presentation */}
+      {/* 3. Conversação Guiada & Self Presentation */}
       <StudentSection
         title="Conversação"
         actionLabel="Abrir módulo"
-        actionHref="/aluno/self-presentation"
+        actionHref="/aluno/conversacao"
       >
-        <div className="student-surface-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <span className="w-11 h-11 rounded-2xl bg-[#EEE9FF] text-[#6038E8] flex items-center justify-center shrink-0">
-              <Mic2 className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="text-[17px] font-bold text-[#07162F] leading-snug">
-                {apresentacaoAtiva ? apresentacaoAtiva.titulo : "Self Presentation"}
-              </h3>
-              <p className="text-sm text-[#667085] mt-0.5">
-                {apresentacaoAtiva
-                  ? `Versão ${apresentacaoAtiva.versao} • Status atual disponível para acompanhamento`
-                  : "Envie sua apresentação oral em vídeo para receber retorno pedagógico."}
-              </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="student-surface-card p-5 flex flex-col justify-between gap-4">
+            <div className="flex items-start gap-3.5 min-w-0">
+              <span className="w-11 h-11 rounded-2xl bg-[#EEE9FF] text-[#6038E8] flex items-center justify-center shrink-0">
+                <BookOpen className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-[17px] font-bold text-[#07162F] leading-snug">
+                  Roteiros de Conversação
+                </h3>
+                <p className="text-sm text-[#667085] mt-0.5">
+                  Treine diálogos guiados de restaurante, aeroporto, voo e hotel com vocabulário traduzido.
+                </p>
+              </div>
             </div>
+
+            <Link
+              href="/aluno/conversacao"
+              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-[16px] bg-[#6038E8] hover:bg-[#4F2AD1] text-white text-sm font-bold shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
+            >
+              <span>Praticar diálogos</span>
+              <ArrowRight className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+            </Link>
           </div>
 
-          <Link
-            href={
-              apresentacaoAtiva
-                ? `/aluno/self-presentation/${apresentacaoAtiva.id}`
-                : "/aluno/self-presentation"
-            }
-            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-[16px] bg-[#07162F] hover:bg-[#0B2146] text-white text-sm font-bold shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
-          >
-            <span>{apresentacaoAtiva ? "Acessar envio" : "Enviar apresentação"}</span>
-            <ArrowRight className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
-          </Link>
+          <div className="student-surface-card p-5 flex flex-col justify-between gap-4">
+            <div className="flex items-start gap-3.5 min-w-0">
+              <span className="w-11 h-11 rounded-2xl bg-[#EEE9FF] text-[#6038E8] flex items-center justify-center shrink-0">
+                <Mic2 className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-[17px] font-bold text-[#07162F] leading-snug">
+                  {apresentacaoAtiva ? apresentacaoAtiva.titulo : "Self Presentation"}
+                </h3>
+                <p className="text-sm text-[#667085] mt-0.5">
+                  {apresentacaoAtiva
+                    ? `Versão ${apresentacaoAtiva.versao} • Status atual disponível para acompanhamento`
+                    : "Envie sua apresentação oral em vídeo para receber retorno pedagógico."}
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href={
+                apresentacaoAtiva
+                  ? `/aluno/self-presentation/${apresentacaoAtiva.id}`
+                  : "/aluno/self-presentation"
+              }
+              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-[16px] bg-[#07162F] hover:bg-[#0B2146] text-white text-sm font-bold shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
+            >
+              <span>{apresentacaoAtiva ? "Acessar envio" : "Enviar apresentação"}</span>
+              <ArrowRight className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </StudentSection>
     </div>

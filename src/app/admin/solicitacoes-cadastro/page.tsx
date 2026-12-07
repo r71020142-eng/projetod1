@@ -24,6 +24,7 @@ interface SolicitacaoItem {
   telefone_e164: string;
   data_nascimento?: string | null;
   objetivo_ingles: string;
+  idioma_desejado?: string | null;
   nivel_declarado?: string | null;
   idade?: number | null;
   nacionalidade?: string | null;
@@ -496,11 +497,19 @@ export default function SolicitacoesCadastroPage() {
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <span className="text-slate-400 block text-[10px] uppercase font-semibold">Objetivo com o Inglês</span>
-                <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 font-medium">
-                  {solicitacaoDetalhes.objetivo_ingles}
-                </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Objetivo Principal</span>
+                  <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 font-medium">
+                    {solicitacaoDetalhes.objetivo_ingles}
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Idioma que deseja aprender</span>
+                  <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 font-medium">
+                    {solicitacaoDetalhes.idioma_desejado || "Não informado"}
+                  </p>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -553,15 +562,6 @@ export default function SolicitacoesCadastroPage() {
                     </div>
                   </div>
 
-                  {solicitacaoDetalhes.sobre_aluno && (
-                    <div className="space-y-1">
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Sobre o Aluno</span>
-                      <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 whitespace-pre-wrap">
-                        {solicitacaoDetalhes.sobre_aluno}
-                      </p>
-                    </div>
-                  )}
-
                   {solicitacaoDetalhes.interesses && (
                     <div className="space-y-1">
                       <span className="text-slate-400 block text-[10px] uppercase font-semibold">Interesses</span>
@@ -571,11 +571,17 @@ export default function SolicitacoesCadastroPage() {
                     </div>
                   )}
 
-                  {solicitacaoDetalhes.biografia && (
+                  {(solicitacaoDetalhes.biografia || solicitacaoDetalhes.sobre_aluno) && (
                     <div className="space-y-1">
                       <span className="text-slate-400 block text-[10px] uppercase font-semibold">Biografia</span>
                       <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 whitespace-pre-wrap">
-                        {solicitacaoDetalhes.biografia}
+                        {(() => {
+                          const bio = (solicitacaoDetalhes.biografia || "").trim();
+                          const sobre = (solicitacaoDetalhes.sobre_aluno || "").trim();
+                          if (!bio) return sobre;
+                          if (!sobre || bio.toLowerCase().includes(sobre.toLowerCase())) return bio;
+                          return `${bio}\n\n${sobre}`;
+                        })()}
                       </p>
                     </div>
                   )}

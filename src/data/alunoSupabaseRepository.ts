@@ -11,6 +11,7 @@ interface AlunoDbRow {
   email: string;
   telefone: string | null;
   objetivo: string;
+  idioma_desejado?: string | null;
   nivel_operacional: string;
   status: string;
   avatar_url: string | null;
@@ -62,6 +63,7 @@ function mapRowToAluno(row: AlunoDbRow, overrideObservacoes?: string): Aluno {
     email: row.email,
     telefone: row.telefone || undefined,
     objetivoIngles: row.objetivo || "Geral",
+    idiomaDesejado: row.idioma_desejado || undefined,
     nivel: (row.nivel_operacional || "nao_avaliado") as NivelAluno,
     status: (row.status || "ativo") as Aluno["status"],
     dataCadastro: row.created_at,
@@ -187,6 +189,7 @@ export const alunoSupabaseRepository: IAlunoRepository = {
         email: emailNormalizado,
         telefone: dados.telefone ? normalizeText(dados.telefone) : null,
         objetivo: normalizeText(dados.objetivoIngles || "Geral"),
+        idioma_desejado: dados.idiomaDesejado ? normalizeText(dados.idiomaDesejado) : null,
         nivel_operacional: dados.nivel || "nao_avaliado",
         status: dados.status || "ativo",
         avatar_url: dados.avatarUrl || null,
@@ -280,6 +283,7 @@ export const alunoSupabaseRepository: IAlunoRepository = {
       email?: string;
       telefone?: string | null;
       objetivo?: string;
+      idioma_desejado?: string | null;
       nivel_operacional?: string;
       status?: string;
       avatar_url?: string | null;
@@ -303,6 +307,9 @@ export const alunoSupabaseRepository: IAlunoRepository = {
     }
     if (dados.objetivoIngles !== undefined) {
       payload.objetivo = normalizeText(dados.objetivoIngles);
+    }
+    if (dados.idiomaDesejado !== undefined) {
+      payload.idioma_desejado = dados.idiomaDesejado ? normalizeText(dados.idiomaDesejado) : null;
     }
     if (dados.nivel !== undefined) {
       payload.nivel_operacional = dados.nivel;

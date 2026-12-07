@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { BookOpen, GalleryHorizontalEnd, Mic2 } from "lucide-react";
+import { BookOpen, GalleryHorizontalEnd, MessagesSquare } from "lucide-react";
 import { StudentSection } from "./StudentSection";
 
 interface StudentQuickActionsProps {
@@ -29,8 +29,8 @@ export function StudentQuickActions({
     },
     {
       label: "Conversação",
-      href: "/aluno/self-presentation",
-      icon: Mic2,
+      href: "/aluno/conversacao",
+      icon: MessagesSquare,
     },
   ];
 

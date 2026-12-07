@@ -27,6 +27,8 @@ interface ImportarCartoesCSVModalProps {
       traducao?: string;
       dica?: string;
       pronuncia?: string;
+      alternativas?: string[];
+      respostaCorreta?: string;
       tags?: string[];
     }>
   ) => Promise<OperationResult<Cartao[]>>;
@@ -89,6 +91,8 @@ export function ImportarCartoesCSVModal({
         traducao: item.traducao,
         dica: item.dica,
         pronuncia: item.pronuncia,
+        alternativas: item.alternativas,
+        respostaCorreta: item.respostaCorreta,
         tags: item.tags,
       }));
 
@@ -104,9 +108,9 @@ export function ImportarCartoesCSVModal({
     }
   };
 
-  const modeloExemplo = `frente,verso,exemplo,traducao,dica,pronuncia,tags
-"What are you up to?","O que você está fazendo?","Hey, what are you up to tonight?","Oi, o que você vai fazer hoje à noite?","Cumprimento informal","WUH-chuh UP too","cotidiano;perguntas"
-"Figure out","Descobrir ou resolver","We need to figure this out.","Precisamos resolver isso.","Foco no processo mental","FIG-yər OWT","phrasal-verbs;resolução"`;
+  const modeloExemplo = `frente,verso,exemplo,traducao,dica,pronuncia,tags,alternativas,resposta_correta
+"What are you up to?","O que você está fazendo?","Hey, what are you up to tonight?","Oi, o que você vai fazer hoje à noite?","Cumprimento informal","WUH-chuh UP too","cotidiano;perguntas","O que você está fazendo?;Onde você mora?;Qual é o seu nome?;Que horas são?","O que você está fazendo?"
+"Figure out","Descobrir ou resolver","We need to figure this out.","Precisamos resolver isso.","Foco no processo mental","FIG-yər OWT","phrasal-verbs;resolução","Descobrir ou resolver;Desistir agora;Esquecer tudo;Viajar hoje","Descobrir ou resolver"`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
@@ -189,7 +193,7 @@ export function ImportarCartoesCSVModal({
               rows={4}
               value={csvContent}
               onChange={(e) => handleProcessarTexto(e.target.value)}
-              placeholder="Cole aqui o texto CSV no formato:&#10;frente,verso,exemplo,traducao,dica,pronuncia,tags"
+              placeholder="Cole aqui o texto CSV no formato:&#10;frente,verso,exemplo,traducao,dica,pronuncia,tags,alternativas,resposta_correta"
               className="w-full font-mono text-xs px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>

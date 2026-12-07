@@ -6,6 +6,7 @@ import {
 import { MOCK_ALUNO_DATA } from "./mockData";
 import { alunoRepository } from "./alunoRepository";
 import { professorRepository } from "./professorRepository";
+import { localToUtc, DEFAULT_TIMEZONE } from "@/lib/dateUtils";
 import { turmaRepository } from "./turmaRepository";
 import { aulaRepository } from "./aulaRepository";
 import { materialRepository } from "./materialRepository";
@@ -185,6 +186,7 @@ export async function getAlunoDashboardData(alunoId?: string): Promise<AlunoDash
         titulo: proxima.titulo,
         dataTexto,
         horario: proxima.horario,
+        inicioEm: localToUtc(proxima.data, proxima.horario, DEFAULT_TIMEZONE),
         professorNome: prof ? prof.nomeCompleto : "Docente da turma",
         professorTitulo: "Docente",
         professorAvatar: "/teacher-hd.jpg",

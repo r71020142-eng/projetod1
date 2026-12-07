@@ -49,6 +49,8 @@ function mapRowToProximaAula(
     titulo: aula.titulo,
     dataTexto: formatDataTextoProximaAula(date, time),
     horario: time,
+    inicioEm: aula.inicio_em,
+    fimEm: aula.fim_em || undefined,
     professorNome: professor ? professor.nome_completo : "Docente da turma",
     professorTitulo: "Docente",
     professorAvatar: professor?.avatar_url || "/teacher-hd.jpg",

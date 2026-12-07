@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  validateBirthDate,
+  calculateAgeFromBirthDate,
+  mergeSobreAlunoIntoBiografia,
+  normalizeIdiomaDesejado,
+} from "@/lib/student/studentProfileUtils";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +69,7 @@ export async function POST(req: NextRequest) {
       email,
       telefone,
       objetivoIngles,
+      idiomaDesejado,
       nivel,
       status,
       observacoesPedagogicas,
@@ -93,6 +100,29 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const dobCheck = validateBirthDate(dataNascimento, { required: true });
+    if (!dobCheck.valid || !dobCheck.normalized) {
+      return NextResponse.json(
+        { success: false, error: dobCheck.error || "Informe uma data de nascimento válida." },
+        { status: 400 }
+      );
+    }
+
+    const idiomaCheck = normalizeIdiomaDesejado(idiomaDesejado);
+    if (!idiomaCheck.valid) {
+      return NextResponse.json(
+        { success: false, error: idiomaCheck.error || "Idioma inválido." },
+        { status: 400 }
+      );
+    }
+
+    const idadeCalculada =
+      idade !== undefined && idade !== null && String(idade).trim() !== "" && !isNaN(Number(idade))
+        ? Number(idade)
+        : calculateAgeFromBirthDate(dobCheck.normalized);
+    const biografiaUnificada =
+      mergeSobreAlunoIntoBiografia(sobreAluno, biografia) || null;
 
     // 1. Verifica se já existe aluno com este e-mail na tabela alunos
     const { data: alunoExistente } = await admin
@@ -131,19 +161,20 @@ export async function POST(req: NextRequest) {
         email: emailLimpo,
         telefone: telefone ? String(telefone).trim() : null,
         objetivo: objetivoIngles ? String(objetivoIngles).trim() : "Geral",
+        idioma_desejado: idiomaCheck.normalized,
         nivel_operacional: nivel || "nao_avaliado",
         status: status || "ativo",
         aceitou_whatsapp: consentimentoAtivo,
         whatsapp_opt_out: false,
         whatsapp_consentimento_em: consentimentoAtivo ? new Date().toISOString() : null,
-        idade: idade !== undefined && idade !== null && String(idade).trim() !== "" && !isNaN(Number(idade)) ? Number(idade) : null,
-        data_nascimento: dataNascimento && String(dataNascimento).trim() ? String(dataNascimento).trim() : null,
+        idade: idadeCalculada,
+        data_nascimento: dobCheck.normalized,
         nivel_escolar: nivelEscolar && String(nivelEscolar).trim() ? String(nivelEscolar).trim() : null,
         profissao: profissao && String(profissao).trim() ? String(profissao).trim() : null,
         nacionalidade: nacionalidade && String(nacionalidade).trim() ? String(nacionalidade).trim() : null,
         sobre_aluno: sobreAluno && String(sobreAluno).trim() ? String(sobreAluno).trim() : null,
         interesses: interesses && String(interesses).trim() ? String(interesses).trim() : null,
-        biografia: biografia && String(biografia).trim() ? String(biografia).trim() : null,
+        biografia: biografiaUnificada,
       })
       .select()
       .single();
@@ -181,6 +212,7 @@ export async function POST(req: NextRequest) {
         email: novoAluno.email,
         telefone: novoAluno.telefone || undefined,
         objetivoIngles: novoAluno.objetivo,
+        idiomaDesejado: novoAluno.idioma_desejado || undefined,
         nivel: novoAluno.nivel_operacional,
         status: novoAluno.status,
         avatarUrl: novoAluno.avatar_url || undefined,
@@ -220,6 +252,7 @@ export async function PUT(req: NextRequest) {
       email,
       telefone,
       objetivoIngles,
+      idiomaDesejado,
       nivel,
       status,
       observacoesPedagogicas,
@@ -275,14 +308,40 @@ export async function PUT(req: NextRequest) {
     if (email !== undefined) payloadUpdate.email = emailLimpo;
     if (telefone !== undefined) payloadUpdate.telefone = telefone ? String(telefone).trim() : null;
     if (objetivoIngles !== undefined) payloadUpdate.objetivo = String(objetivoIngles).trim();
+    if (idiomaDesejado !== undefined) {
+      const idiomaCheck = normalizeIdiomaDesejado(idiomaDesejado);
+      if (!idiomaCheck.valid) {
+        return NextResponse.json(
+          { success: false, error: idiomaCheck.error || "Idioma inválido." },
+          { status: 400 }
+        );
+      }
+      payloadUpdate.idioma_desejado = idiomaCheck.normalized;
+    }
     if (nivel !== undefined) payloadUpdate.nivel_operacional = nivel;
     if (status !== undefined) payloadUpdate.status = status;
     if (authUserId) payloadUpdate.perfil_id = authUserId;
-    if (idade !== undefined) {
-      payloadUpdate.idade = idade !== null && String(idade).trim() !== "" && !isNaN(Number(idade)) ? Number(idade) : null;
-    }
     if (dataNascimento !== undefined) {
-      payloadUpdate.data_nascimento = dataNascimento && String(dataNascimento).trim() ? String(dataNascimento).trim() : null;
+      // Ao editar aluno antigo sem data_nascimento, mantém compatibilidade permitindo vazio se já estava vazio
+      const hadExistingDob = Boolean(alunoAtual.data_nascimento);
+      const dobCheck = validateBirthDate(dataNascimento, { required: hadExistingDob });
+      if (!dobCheck.valid) {
+        return NextResponse.json(
+          { success: false, error: dobCheck.error || "Informe uma data de nascimento válida." },
+          { status: 400 }
+        );
+      }
+      payloadUpdate.data_nascimento = dobCheck.normalized;
+    }
+    if (idade !== undefined || dataNascimento !== undefined) {
+      const targetDob =
+        dataNascimento !== undefined
+          ? (payloadUpdate.data_nascimento as string | null)
+          : alunoAtual.data_nascimento;
+      payloadUpdate.idade =
+        idade !== undefined && idade !== null && String(idade).trim() !== "" && !isNaN(Number(idade))
+          ? Number(idade)
+          : calculateAgeFromBirthDate(targetDob, alunoAtual.idade);
     }
     if (nivelEscolar !== undefined) {
       payloadUpdate.nivel_escolar = nivelEscolar && String(nivelEscolar).trim() ? String(nivelEscolar).trim() : null;
@@ -300,7 +359,11 @@ export async function PUT(req: NextRequest) {
       payloadUpdate.interesses = interesses && String(interesses).trim() ? String(interesses).trim() : null;
     }
     if (biografia !== undefined) {
-      payloadUpdate.biografia = biografia && String(biografia).trim() ? String(biografia).trim() : null;
+      const mergedBio = mergeSobreAlunoIntoBiografia(
+        sobreAluno !== undefined ? sobreAluno : alunoAtual.sobre_aluno,
+        biografia
+      );
+      payloadUpdate.biografia = mergedBio || null;
     }
     if (aceitouWhatsapp !== undefined) {
       const autorizado = Boolean(aceitouWhatsapp);
@@ -366,6 +429,7 @@ export async function PUT(req: NextRequest) {
         email: alunoAtualizado.email,
         telefone: alunoAtualizado.telefone || undefined,
         objetivoIngles: alunoAtualizado.objetivo,
+        idiomaDesejado: alunoAtualizado.idioma_desejado || undefined,
         nivel: alunoAtualizado.nivel_operacional,
         status: alunoAtualizado.status,
         avatarUrl: alunoAtualizado.avatar_url || undefined,

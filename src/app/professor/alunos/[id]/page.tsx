@@ -14,6 +14,10 @@ import {
 import { useProfessorIdentity } from "../../ProfessorLayoutClient";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 import { utcToLocal } from "@/lib/dateUtils";
+import {
+  calculateAgeFromBirthDate,
+  mergeSobreAlunoIntoBiografia,
+} from "@/lib/student/studentProfileUtils";
 
 interface AlunoDetailRow {
   id: string;
@@ -21,7 +25,9 @@ interface AlunoDetailRow {
   avatar_url: string | null;
   nivel_operacional: string | null;
   objetivo: string | null;
+  idioma_desejado: string | null;
   idade: number | null;
+  data_nascimento: string | null;
   profissao: string | null;
   sobre_aluno: string | null;
   interesses: string | null;
@@ -125,7 +131,7 @@ export default function ProfessorAlunoDetalhePage() {
         // 2. Consulta dados do aluno (RLS assegura apenas campos autorizados)
         const { data: alunoData, error: alunoError } = await supabase
           .from("alunos")
-          .select("id, nome_completo, avatar_url, nivel_operacional, objetivo, idade, profissao, sobre_aluno, interesses, biografia")
+          .select("id, nome_completo, avatar_url, nivel_operacional, objetivo, idioma_desejado, idade, data_nascimento, profissao, sobre_aluno, interesses, biografia")
           .eq("id", alunoId)
           .single();
 
@@ -386,13 +392,16 @@ export default function ProfessorAlunoDetalhePage() {
           <span className="text-[11px] font-medium text-slate-400">Informações informadas no cadastro</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
               Idade
             </span>
             <span className="text-slate-800 font-medium mt-0.5 block">
-              {aluno.idade ? `${aluno.idade} anos` : "Não informado"}
+              {(() => {
+                const idadeCalc = calculateAgeFromBirthDate(aluno.data_nascimento, aluno.idade);
+                return idadeCalc !== null ? `${idadeCalc} anos` : "Não informado";
+              })()}
             </span>
           </div>
 
@@ -413,6 +422,15 @@ export default function ProfessorAlunoDetalhePage() {
               {aluno.objetivo || "Não informado"}
             </span>
           </div>
+
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+              Idioma que deseja aprender
+            </span>
+            <span className="text-slate-800 font-medium mt-0.5 block">
+              {aluno.idioma_desejado || "Não informado"}
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -427,22 +445,14 @@ export default function ProfessorAlunoDetalhePage() {
 
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-              Sobre o Aluno
+              Biografia
             </span>
-            <p className="text-slate-700 leading-relaxed">
-              {aluno.sobre_aluno || "Nenhuma descrição adicional informada."}
+            <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">
+              {mergeSobreAlunoIntoBiografia(aluno.sobre_aluno, aluno.biografia) ||
+                "Nenhuma biografia informada."}
             </p>
           </div>
         </div>
-
-        {aluno.biografia && (
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1 text-xs">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-              Biografia
-            </span>
-            <p className="text-slate-700 leading-relaxed">{aluno.biografia}</p>
-          </div>
-        )}
       </div>
 
       {/* Observação Pedagógica Própria do Professor */}

@@ -14,6 +14,8 @@ import {
   VolumeX,
   ExternalLink,
   RotateCw,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
 
 interface FlashcardStudyCardProps {
@@ -25,6 +27,32 @@ interface FlashcardStudyCardProps {
   onResponder: (resposta: RespostaSRS) => void;
 }
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function renderHighlightedExample(exemplo: string, termo: string): React.ReactNode {
+  const cleanTerm = termo.trim();
+  if (!cleanTerm) return exemplo;
+
+  const regex = new RegExp(`(${escapeRegExp(cleanTerm)})`, "gi");
+  const parts = exemplo.split(regex);
+  if (parts.length <= 1) return exemplo;
+
+  return parts.map((part, idx) =>
+    part.toLowerCase() === cleanTerm.toLowerCase() ? (
+      <mark
+        key={idx}
+        className="bg-amber-200/80 text-amber-950 px-1.5 py-0.5 rounded-md font-bold not-italic"
+      >
+        {part}
+      </mark>
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    )
+  );
+}
+
 export function FlashcardStudyCard({
   cartao,
   progresso,
@@ -34,22 +62,38 @@ export function FlashcardStudyCard({
 }: FlashcardStudyCardProps) {
   const [revelado, setRevelado] = useState(false);
   const [mostrarDica, setMostrarDica] = useState(false);
+  const [alternativaSelecionada, setAlternativaSelecionada] = useState<string | null>(null);
   const [estimativas, setEstimativas] = useState<
     Record<RespostaSRS, { texto: string; dias: number; minutos?: number }>
   >(() => estimarProximosIntervalos(progresso));
+
+  const alternativas = Array.isArray(cartao.alternativas)
+    ? cartao.alternativas.filter((a) => a.trim().length > 0)
+    : [];
+  const hasQuiz = Boolean(alternativas.length >= 2 && cartao.respostaCorreta);
 
   // Reseta estado ao mudar de cartão
   useEffect(() => {
     setRevelado(false);
     setMostrarDica(false);
+    setAlternativaSelecionada(null);
     setEstimativas(estimarProximosIntervalos(progresso));
   }, [cartao.id, progresso]);
 
   const handleRevelar = useCallback(() => {
-    if (!revelado) {
+    if (!revelado && !hasQuiz) {
       setRevelado(true);
     }
-  }, [revelado]);
+  }, [revelado, hasQuiz]);
+
+  const handleSelecionarAlternativa = useCallback(
+    (alternativa: string) => {
+      if (revelado) return;
+      setAlternativaSelecionada(alternativa);
+      setRevelado(true);
+    },
+    [revelado]
+  );
 
   const handleResponder = useCallback(
     (resposta: RespostaSRS) => {
@@ -59,10 +103,9 @@ export function FlashcardStudyCard({
     [revelado, onResponder]
   );
 
-  // Atalhos de teclado: Espaço para virar, 1-4 para responder
+  // Atalhos de teclado: Espaço para virar (quando cartão clássico), 1-4 para responder após revelar
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignora se estiver digitando em input/textarea
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
@@ -70,7 +113,7 @@ export function FlashcardStudyCard({
         return;
       }
 
-      if (e.code === "Space") {
+      if (e.code === "Space" && !hasQuiz) {
         e.preventDefault();
         if (!revelado) {
           handleRevelar();
@@ -94,7 +137,7 @@ export function FlashcardStudyCard({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [revelado, handleRevelar, handleResponder]);
+  }, [revelado, hasQuiz, handleRevelar, handleResponder]);
 
   const temAudioReal =
     cartao.linkAudio &&
@@ -104,6 +147,12 @@ export function FlashcardStudyCard({
     100,
     Math.round(((indiceAtual + 1) / Math.max(1, totalNaFila)) * 100)
   );
+
+  const acertouAlternativa =
+    hasQuiz && alternativaSelecionada !== null && cartao.respostaCorreta
+      ? alternativaSelecionada.trim().toLowerCase() ===
+        cartao.respostaCorreta.trim().toLowerCase()
+      : null;
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-4">
@@ -133,7 +182,7 @@ export function FlashcardStudyCard({
         <div className="p-6 border-b border-gray-50 flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600">
-              {revelado ? "Verso & Significado" : "Frente do Cartão"}
+              {revelado ? "Verso & Gabarito" : "Frente do Cartão"}
             </span>
             {cartao.tags && cartao.tags.length > 0 && (
               <span className="text-xs text-gray-400">
@@ -143,7 +192,6 @@ export function FlashcardStudyCard({
           </div>
 
           <div className="flex items-center space-x-2">
-            {/* Botão de Dica */}
             {cartao.dica && (
               <button
                 type="button"
@@ -161,7 +209,6 @@ export function FlashcardStudyCard({
               </button>
             )}
 
-            {/* Áudio Real (HTTPS) */}
             {temAudioReal ? (
               <a
                 href={cartao.linkAudio}
@@ -197,20 +244,112 @@ export function FlashcardStudyCard({
         )}
 
         {/* Conteúdo Central */}
-        <div className="p-8 flex-1 flex flex-col justify-center items-center text-center space-y-6">
-          {/* Frente */}
-          <div className="space-y-2">
+        <div className="p-6 sm:p-8 flex-1 flex flex-col justify-center items-center text-center space-y-5">
+          {/* 1. Palavra ou Expressão */}
+          <div className="space-y-1.5">
             <span className="text-xs uppercase tracking-wider text-gray-400 font-semibold">
-              Pergunta / Expressão
+              Palavra / Expressão
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 leading-tight">
               {cartao.frente}
             </h2>
           </div>
 
-          {/* Verso Revelado */}
-          {revelado ? (
-            <div className="w-full pt-6 border-t border-gray-100 space-y-5 animate-fade-in">
+          {/* 2. Exemplo Prático com destaque visual (se existir no cartão) */}
+          {cartao.exemplo && (
+            <div className="w-full bg-slate-50 rounded-2xl p-4 text-left border border-slate-200/70 space-y-1">
+              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                Exemplo Prático
+              </span>
+              <p className="text-sm sm:text-base font-medium text-slate-800 leading-relaxed">
+                &ldquo;{renderHighlightedExample(cartao.exemplo, cartao.frente)}&rdquo;
+              </p>
+              {revelado && cartao.traducao && (
+                <p className="text-xs text-slate-500 pt-1">
+                  {cartao.traducao}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* 3. Alternativas (antes de virar) OU Verso & Gabarito (após virar) */}
+          {!revelado ? (
+            hasQuiz ? (
+              <div className="w-full space-y-2.5 text-left pt-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+                  Selecione a alternativa correta:
+                </p>
+                <div className="grid grid-cols-1 gap-2.5">
+                  {alternativas.map((alt, idx) => (
+                    <button
+                      key={`${alt}-${idx}`}
+                      type="button"
+                      onClick={() => handleSelecionarAlternativa(alt)}
+                      className="w-full text-left px-4 py-3.5 rounded-2xl border border-slate-200 bg-white hover:border-indigo-500 hover:bg-indigo-50/50 transition-all flex items-center gap-3 group active:scale-[0.99]"
+                    >
+                      <span className="w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-indigo-600 group-hover:text-white text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 transition-colors">
+                        {String.fromCharCode(65 + idx)}
+                      </span>
+                      <span className="text-sm font-semibold text-slate-800 group-hover:text-indigo-950">
+                        {alt}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="text-xs text-gray-400 flex items-center gap-1.5">
+                <span>Tente lembrar da resposta antes de virar</span>
+              </div>
+            )
+          ) : (
+            <div className="w-full pt-4 border-t border-gray-100 space-y-4 animate-fade-in">
+              {/* Resultado da alternativa escolhida vs gabarito */}
+              {hasQuiz && alternativaSelecionada && (
+                <div
+                  role="status"
+                  className={`p-4 rounded-2xl border text-left space-y-2 ${
+                    acertouAlternativa
+                      ? "bg-emerald-50/90 border-emerald-200 text-emerald-950"
+                      : "bg-rose-50/90 border-rose-200 text-rose-950"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-bold text-sm">
+                    {acertouAlternativa ? (
+                      <>
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                        <span>Você acertou!</span>
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
+                        <span>Resposta incorreta</span>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
+                    <div className="p-2.5 rounded-xl bg-white/80 border border-black/5">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-70">
+                        Sua escolha
+                      </span>
+                      <span className="font-bold mt-0.5 block">
+                        {alternativaSelecionada}
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white/80 border border-emerald-200">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+                        Resposta correta
+                      </span>
+                      <span className="font-bold text-emerald-900 mt-0.5 block">
+                        {cartao.respostaCorreta}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Significado / Verso do cartão */}
               <div className="space-y-1">
                 <span className="text-xs uppercase tracking-wider text-emerald-600 font-semibold">
                   Significado / Resposta
@@ -227,27 +366,6 @@ export function FlashcardStudyCard({
                   <span>Pronúncia: {cartao.pronuncia}</span>
                 </div>
               )}
-
-              {/* Exemplo Contextualizado */}
-              {cartao.exemplo && (
-                <div className="bg-gray-50 rounded-2xl p-4 text-left border border-gray-100 space-y-1">
-                  <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
-                    Exemplo Prático
-                  </span>
-                  <p className="text-sm font-semibold text-gray-800 italic">
-                    &ldquo;{cartao.exemplo}&rdquo;
-                  </p>
-                  {cartao.traducao && (
-                    <p className="text-xs text-gray-500">
-                      {cartao.traducao}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="text-xs text-gray-400 flex items-center gap-1.5">
-              <span>Tente lembrar da resposta antes de virar</span>
             </div>
           )}
         </div>
@@ -255,22 +373,28 @@ export function FlashcardStudyCard({
         {/* Rodapé de Ações */}
         <div className="p-6 bg-gray-50/70 border-t border-gray-100">
           {!revelado ? (
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={handleRevelar}
-                className="w-full py-4 px-6 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-2 group active:scale-[0.99]"
-              >
-                <RotateCw className="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />
-                <span>Mostrar Resposta</span>
-                <span className="text-xs bg-indigo-500/80 px-2 py-0.5 rounded-md font-mono ml-2">
-                  Espaço
-                </span>
-              </button>
-              <p className="text-center text-[11px] text-gray-400">
-                Os botões de repetição espaçada serão liberados após a revelação da resposta.
+            hasQuiz ? (
+              <p className="text-center text-xs text-gray-500 font-medium">
+                Toque em uma alternativa acima para virar o cartão e liberar a avaliação SRS.
               </p>
-            </div>
+            ) : (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={handleRevelar}
+                  className="w-full py-4 px-6 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-2 group active:scale-[0.99]"
+                >
+                  <RotateCw className="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" />
+                  <span>Mostrar Resposta</span>
+                  <span className="text-xs bg-indigo-500/80 px-2 py-0.5 rounded-md font-mono ml-2">
+                    Espaço
+                  </span>
+                </button>
+                <p className="text-center text-[11px] text-gray-400">
+                  Os botões de repetição espaçada serão liberados após a revelação da resposta.
+                </p>
+              </div>
+            )
           ) : (
             <div className="space-y-3">
               <p className="text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">

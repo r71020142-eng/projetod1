@@ -97,6 +97,11 @@ export const progressoCartaoSupabaseRepository = {
       dica: row.dica ? String(row.dica) : undefined,
       pronuncia: row.pronuncia ? String(row.pronuncia) : undefined,
       linkAudio: row.link_audio ? String(row.link_audio) : undefined,
+      alternativas:
+        Array.isArray(row.alternativas) && row.alternativas.length > 0
+          ? (row.alternativas as string[])
+          : undefined,
+      respostaCorreta: row.resposta_correta ? String(row.resposta_correta) : undefined,
       tags: Array.isArray(row.tags) ? (row.tags as string[]) : [],
       status: String(row.status) as Cartao["status"],
       criadoEm: String(row.created_at),

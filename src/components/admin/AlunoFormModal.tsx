@@ -8,6 +8,13 @@ import { FormPersistenceNotice } from "@/components/common/FormPersistenceNotice
 import { executeWithTimeout } from "@/lib/asyncUtils";
 import { InternationalPhoneInput } from "@/components/common/InternationalPhoneInput";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import {
+  IDIOMAS_DESEJADOS_SUPORTADOS,
+  validateBirthDate,
+  calculateAgeFromBirthDate,
+  mergeSobreAlunoIntoBiografia,
+  getTodayIsoLocal,
+} from "@/lib/student/studentProfileUtils";
 
 interface AlunoFormModalProps {
   isOpen: boolean;
@@ -30,6 +37,7 @@ export function AlunoFormModal({
     email: "",
     telefone: "",
     objetivoIngles: "",
+    idiomaDesejado: "",
     nivel: "nao_avaliado" as NivelAluno,
     status: "ativo" as StatusCadastro,
     observacoesPedagogicas: "",
@@ -38,7 +46,6 @@ export function AlunoFormModal({
     nivelEscolar: "",
     profissao: "",
     nacionalidade: "",
-    sobreAluno: "",
     interesses: "",
     biografia: "",
     aceitouWhatsapp: true,
@@ -68,11 +75,16 @@ export function AlunoFormModal({
 
     if (isOpen) {
       if (alunoParaEditar) {
+        const biografiaUnificada = mergeSobreAlunoIntoBiografia(
+          alunoParaEditar.sobreAluno,
+          alunoParaEditar.biografia
+        );
         setFormData({
           nomeCompleto: alunoParaEditar.nomeCompleto,
           email: alunoParaEditar.email,
           telefone: alunoParaEditar.telefone || "",
           objetivoIngles: alunoParaEditar.objetivoIngles,
+          idiomaDesejado: alunoParaEditar.idiomaDesejado || "",
           nivel: alunoParaEditar.nivel,
           status: alunoParaEditar.status,
           observacoesPedagogicas: alunoParaEditar.observacoesPedagogicas || "",
@@ -81,9 +93,8 @@ export function AlunoFormModal({
           nivelEscolar: alunoParaEditar.nivelEscolar || "",
           profissao: alunoParaEditar.profissao || "",
           nacionalidade: alunoParaEditar.nacionalidade || "",
-          sobreAluno: alunoParaEditar.sobreAluno || "",
           interesses: alunoParaEditar.interesses || "",
-          biografia: alunoParaEditar.biografia || "",
+          biografia: biografiaUnificada,
           aceitouWhatsapp: alunoParaEditar.aceitouWhatsapp ?? true,
         });
       } else {
@@ -92,6 +103,7 @@ export function AlunoFormModal({
           email: "",
           telefone: "",
           objetivoIngles: "",
+          idiomaDesejado: "",
           nivel: "nao_avaliado",
           status: "ativo",
           observacoesPedagogicas: "",
@@ -100,7 +112,6 @@ export function AlunoFormModal({
           nivelEscolar: "",
           profissao: "",
           nacionalidade: "",
-          sobreAluno: "",
           interesses: "",
           biografia: "",
           aceitouWhatsapp: true,
@@ -128,7 +139,14 @@ export function AlunoFormModal({
     }
 
     if (!formData.objetivoIngles.trim()) {
-      newErrors.objetivoIngles = locale === "en" ? "English learning goal is required." : "Objetivo com o inglês é obrigatório.";
+      newErrors.objetivoIngles = locale === "en" ? "Learning goal is required." : "Objetivo de aprendizado é obrigatório.";
+    }
+
+    const dobCheck = validateBirthDate(formData.dataNascimento, {
+      required: !isEditing,
+    });
+    if (!dobCheck.valid) {
+      newErrors.dataNascimento = dobCheck.error || "Informe uma data de nascimento válida.";
     }
 
     setErrors(newErrors);
@@ -162,20 +180,24 @@ export function AlunoFormModal({
 
     try {
       if (isEditing && alunoParaEditar) {
+        const calcIdade = calculateAgeFromBirthDate(
+          formData.dataNascimento,
+          formData.idade ? parseInt(formData.idade, 10) : undefined
+        );
         const payloadAtualizacao = {
           nomeCompleto: formData.nomeCompleto.trim(),
           email: formData.email.trim(),
           telefone: formData.telefone.trim(),
           objetivoIngles: formData.objetivoIngles.trim(),
+          idiomaDesejado: formData.idiomaDesejado.trim() || undefined,
           nivel: formData.nivel,
           status: formData.status,
           observacoesPedagogicas: formData.observacoesPedagogicas.trim(),
-          idade: formData.idade ? parseInt(formData.idade, 10) : undefined,
+          idade: calcIdade ?? undefined,
           dataNascimento: formData.dataNascimento || undefined,
           nivelEscolar: formData.nivelEscolar.trim() || undefined,
           profissao: formData.profissao.trim() || undefined,
           nacionalidade: formData.nacionalidade.trim() || undefined,
-          sobreAluno: formData.sobreAluno.trim() || undefined,
           interesses: formData.interesses.trim() || undefined,
           biografia: formData.biografia.trim() || undefined,
           aceitouWhatsapp: formData.aceitouWhatsapp,
@@ -196,20 +218,24 @@ export function AlunoFormModal({
           setGeneralError(res.error || (locale === "en" ? "Error updating student." : "Erro ao atualizar dados do discente."));
         }
       } else {
+        const calcIdade = calculateAgeFromBirthDate(
+          formData.dataNascimento,
+          formData.idade ? parseInt(formData.idade, 10) : undefined
+        );
         const novoDiscenteData = {
           nomeCompleto: formData.nomeCompleto.trim(),
           email: formData.email.trim(),
           telefone: formData.telefone.trim(),
           objetivoIngles: formData.objetivoIngles.trim(),
+          idiomaDesejado: formData.idiomaDesejado.trim() || undefined,
           nivel: formData.nivel,
           status: formData.status,
           observacoesPedagogicas: formData.observacoesPedagogicas.trim(),
-          idade: formData.idade ? parseInt(formData.idade, 10) : undefined,
+          idade: calcIdade ?? undefined,
           dataNascimento: formData.dataNascimento || undefined,
           nivelEscolar: formData.nivelEscolar.trim() || undefined,
           profissao: formData.profissao.trim() || undefined,
           nacionalidade: formData.nacionalidade.trim() || undefined,
-          sobreAluno: formData.sobreAluno.trim() || undefined,
           interesses: formData.interesses.trim() || undefined,
           biografia: formData.biografia.trim() || undefined,
           aceitouWhatsapp: formData.aceitouWhatsapp,
@@ -481,15 +507,6 @@ export function AlunoFormModal({
       it: "Livello di istruzione",
       zh: "文化程度",
     }[locale] || "Nível Escolar",
-
-    aboutStudent: {
-      pt: "Sobre o Aluno",
-      en: "About the Student",
-      fr: "À propos de l'élève",
-      es: "Sobre el alumno",
-      it: "Informazioni sullo studente",
-      zh: "关于学员",
-    }[locale] || "Sobre o Aluno",
 
     interests: {
       pt: "Interesses do Aluno",
@@ -795,6 +812,29 @@ export function AlunoFormModal({
             )}
           </div>
 
+          {/* Idioma que deseja aprender */}
+          <div>
+            <label
+              htmlFor="idiomaDesejado"
+              className="block text-xs font-semibold text-slate-700 mb-1"
+            >
+              Idioma que deseja aprender <span className="text-slate-400 font-normal">({t("optional", "opcional")})</span>
+            </label>
+            <select
+              id="idiomaDesejado"
+              value={formData.idiomaDesejado}
+              onChange={(e) => handleChange("idiomaDesejado", e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#5046E5]"
+            >
+              <option value="">Não informado</option>
+              {IDIOMAS_DESEJADOS_SUPORTADOS.map((lang) => (
+                <option key={lang} value={lang}>
+                  {lang}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {/* Row 5: Observações Pedagógicas */}
           <div>
             <label
@@ -852,15 +892,33 @@ export function AlunoFormModal({
 
               <div>
                 <label htmlFor="dataNascimento" className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  {tModal.dob}
+                  {tModal.dob} {!isEditing && <span className="text-rose-500">*</span>}
                 </label>
                 <input
                   id="dataNascimento"
                   type="date"
+                  required={!isEditing}
+                  max={getTodayIsoLocal()}
                   value={formData.dataNascimento}
-                  onChange={(e) => handleChange("dataNascimento", e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5046E5]"
+                  onChange={(e) => {
+                    const novaData = e.target.value;
+                    handleChange("dataNascimento", novaData);
+                    if (novaData && !formData.idade.trim()) {
+                      const calc = calculateAgeFromBirthDate(novaData);
+                      if (calc !== null && calc >= 1 && calc <= 120) {
+                        handleChange("idade", String(calc));
+                      }
+                    }
+                  }}
+                  className={`w-full rounded-xl border bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5046E5] ${
+                    errors.dataNascimento ? "border-rose-400" : "border-slate-200"
+                  }`}
                 />
+                {errors.dataNascimento && (
+                  <p className="mt-1 text-[10px] font-medium text-rose-600">
+                    {errors.dataNascimento}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -909,21 +967,6 @@ export function AlunoFormModal({
               </div>
             </div>
 
-            {/* Sobre o Aluno */}
-            <div>
-              <label htmlFor="sobreAluno" className="block text-[11px] font-semibold text-slate-700 mb-1">
-                {tModal.aboutStudent}
-              </label>
-              <textarea
-                id="sobreAluno"
-                rows={2}
-                placeholder="Resumo geral sobre o momento de vida, rotina de estudos ou histórico do aluno."
-                value={formData.sobreAluno}
-                onChange={(e) => handleChange("sobreAluno", e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5046E5]"
-              />
-            </div>
-
             {/* Interesses do Aluno */}
             <div>
               <label htmlFor="interesses" className="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -946,8 +989,8 @@ export function AlunoFormModal({
               </label>
               <textarea
                 id="biografia"
-                rows={2}
-                placeholder="Breve biografia ou trajetória pessoal do aluno."
+                rows={3}
+                placeholder="Trajetória pessoal, rotina de estudos e contexto do aluno."
                 value={formData.biografia}
                 onChange={(e) => handleChange("biografia", e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5046E5]"

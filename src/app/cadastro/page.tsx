@@ -16,6 +16,12 @@ import {
   Smile,
 } from "lucide-react";
 import { PAISES_SUPORTADOS } from "@/lib/auth/phoneValidation";
+import {
+  IDIOMAS_DESEJADOS_SUPORTADOS,
+  validateBirthDate,
+  calculateAgeFromBirthDate,
+  getTodayIsoLocal,
+} from "@/lib/student/studentProfileUtils";
 
 export default function CadastroAlunoPage() {
   const router = useRouter();
@@ -27,12 +33,12 @@ export default function CadastroAlunoPage() {
   const [telefone, setTelefone] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
   const [objetivoIngles, setObjetivoIngles] = useState("Carreira e Trabalho");
+  const [idiomaDesejado, setIdiomaDesejado] = useState("");
   const [nivelDeclarado, setNivelDeclarado] = useState("nao_sei");
   const [idade, setIdade] = useState("");
   const [nacionalidade, setNacionalidade] = useState("");
   const [profissao, setProfissao] = useState("");
   const [nivelEscolar, setNivelEscolar] = useState("");
-  const [sobreAluno, setSobreAluno] = useState("");
   const [interesses, setInteresses] = useState("");
   const [biografia, setBiografia] = useState("");
   const [senha, setSenha] = useState("");
@@ -82,6 +88,12 @@ export default function CadastroAlunoPage() {
       return;
     }
 
+    const dobCheck = validateBirthDate(dataNascimento, { required: true });
+    if (!dobCheck.valid) {
+      setErrorMessage(dobCheck.error || "Informe uma data de nascimento válida.");
+      return;
+    }
+
     if (scoreSenha < 5) {
       setErrorMessage("A senha não atende a todos os critérios de segurança obrigatórios.");
       return;
@@ -108,14 +120,14 @@ export default function CadastroAlunoPage() {
           email: email.trim(),
           ddi,
           telefone: telefone.trim(),
-          dataNascimento: dataNascimento || null,
+          dataNascimento: dobCheck.normalized,
           objetivoIngles,
+          idiomaDesejado: idiomaDesejado || null,
           nivelDeclarado: nivelDeclarado === "nao_sei" ? null : nivelDeclarado,
           idade: idade.trim() ? Number(idade) : null,
           nacionalidade: nacionalidade.trim() || null,
           profissao: profissao.trim() || null,
           nivelEscolar: nivelEscolar.trim() || null,
-          sobreAluno: sobreAluno.trim() || null,
           interesses: interesses.trim() || null,
           biografia: biografia.trim() || null,
           senha,
@@ -259,27 +271,21 @@ export default function CadastroAlunoPage() {
 
               <div>
                 <label htmlFor="dataNascimento" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
-                  Data de Nascimento (opcional)
+                  Data de Nascimento <span className="text-rose-400">*</span>
                 </label>
                 <input
                   id="dataNascimento"
                   type="date"
+                  required
+                  max={getTodayIsoLocal()}
                   value={dataNascimento}
                   onChange={(e) => {
                     const novaData = e.target.value;
                     setDataNascimento(novaData);
                     if (novaData && !idade.trim()) {
-                      const nasc = new Date(`${novaData}T00:00:00`);
-                      if (!Number.isNaN(nasc.getTime())) {
-                        const hoje = new Date();
-                        let calc = hoje.getFullYear() - nasc.getFullYear();
-                        const mes = hoje.getMonth() - nasc.getMonth();
-                        if (mes < 0 || (mes === 0 && hoje.getDate() < nasc.getDate())) {
-                          calc--;
-                        }
-                        if (calc >= 1 && calc <= 120) {
-                          setIdade(String(calc));
-                        }
+                      const calc = calculateAgeFromBirthDate(novaData);
+                      if (calc !== null && calc >= 1 && calc <= 120) {
+                        setIdade(String(calc));
                       }
                     }
                   }}
@@ -294,7 +300,7 @@ export default function CadastroAlunoPage() {
                 <Compass className="w-4 h-4" /> Perfil de Aprendizagem
               </h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label htmlFor="objetivoIngles" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
                     Objetivo Principal <span className="text-rose-400">*</span>
@@ -314,8 +320,27 @@ export default function CadastroAlunoPage() {
                 </div>
 
                 <div>
+                  <label htmlFor="idiomaDesejado" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                    Idioma que deseja aprender
+                  </label>
+                  <select
+                    id="idiomaDesejado"
+                    value={idiomaDesejado}
+                    onChange={(e) => setIdiomaDesejado(e.target.value)}
+                    className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-amber-400/50 transition text-sm"
+                  >
+                    <option value="">Selecione (opcional)</option>
+                    {IDIOMAS_DESEJADOS_SUPORTADOS.map((lang) => (
+                      <option key={lang} value={lang}>
+                        {lang}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
                   <label htmlFor="nivelDeclarado" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
-                    Nível de Inglês Atual
+                    Nível Atual
                   </label>
                   <select
                     id="nivelDeclarado"
@@ -334,11 +359,11 @@ export default function CadastroAlunoPage() {
               </div>
             </div>
 
-            {/* Seção 3: Fale um pouco mais sobre você :) */}
+            {/* Seção 3: Perfil e Biografia */}
             <div className="pt-4 border-t border-slate-800/80 space-y-4">
               <div className="space-y-1">
                 <h2 className="text-sm font-semibold text-amber-400 tracking-wider flex items-center gap-2">
-                  <Smile className="w-4 h-4" /> Fale um pouco mais sobre você :)
+                  <Smile className="w-4 h-4" /> Seu Perfil e Biografia
                 </h2>
                 <p className="text-xs text-slate-400">
                   Essas informações ajudam nossos professores a personalizar suas aulas desde o primeiro encontro (campos opcionais).
@@ -408,20 +433,6 @@ export default function CadastroAlunoPage() {
               </div>
 
               <div>
-                <label htmlFor="sobreAluno" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
-                  Sobre Você
-                </label>
-                <textarea
-                  id="sobreAluno"
-                  rows={2}
-                  value={sobreAluno}
-                  onChange={(e) => setSobreAluno(e.target.value)}
-                  placeholder="Conte um pouco sobre seu momento de vida, rotina de estudos ou experiência prévia com o inglês."
-                  className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition text-sm"
-                />
-              </div>
-
-              <div>
                 <label htmlFor="interesses" className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
                   Interesses
                 </label>
@@ -441,10 +452,10 @@ export default function CadastroAlunoPage() {
                 </label>
                 <textarea
                   id="biografia"
-                  rows={2}
+                  rows={3}
                   value={biografia}
                   onChange={(e) => setBiografia(e.target.value)}
-                  placeholder="Breve biografia ou trajetória pessoal."
+                  placeholder="Conte um pouco sobre sua trajetória, momento de vida e rotina de estudos."
                   className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-400 transition text-sm"
                 />
               </div>

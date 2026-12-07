@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Home, Route, BookOpen, PlaySquare, LayoutGrid, LogOut } from "lucide-react";
+import { Home, Route, BookOpen, PlaySquare, MessagesSquare, LayoutGrid, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface StudentDesktopRailProps {
@@ -36,6 +36,7 @@ export function StudentDesktopRail({
     pathname.startsWith("/aluno/atividades") ||
     pathname.startsWith("/aluno/flashcards") ||
     pathname.startsWith("/aluno/exercicios");
+  const isConversacao = pathname.startsWith("/aluno/conversacao");
   const isAulas = pathname.startsWith("/aluno/aulas");
   const isMoreRoute =
     moreOpen || SECONDARY_ROUTES.some((route) => pathname.startsWith(route));
@@ -44,6 +45,7 @@ export function StudentDesktopRail({
     { href: "/aluno", label: "Início", icon: Home, active: isHome },
     { href: "/aluno/jornada", label: "Jornada", icon: Route, active: isJornada },
     { href: "/aluno/praticar", label: "Praticar", icon: BookOpen, active: isPraticar },
+    { href: "/aluno/conversacao", label: "Conversação", icon: MessagesSquare, active: isConversacao },
     { href: "/aluno/aulas", label: "Aulas", icon: PlaySquare, active: isAulas },
   ];
 

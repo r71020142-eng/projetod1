@@ -33,6 +33,8 @@ export interface ProximaAula {
   titulo: string;
   dataTexto: string; // e.g. "Hoje, 19:30"
   horario: string; // "19:30"
+  inicioEm?: string; // ISO UTC da aula (inicio_em)
+  fimEm?: string; // ISO UTC de fim (fim_em)
   professorNome: string;
   professorTitulo: string;
   professorAvatar: string;
@@ -170,6 +172,7 @@ export interface Aluno {
   email: string;
   telefone?: string;
   objetivoIngles: string;
+  idiomaDesejado?: string;
   nivel: NivelAluno;
   status: StatusCadastro;
   dataCadastro: string; // ISO 8601
@@ -705,6 +708,8 @@ export interface Cartao {
   dica?: string;
   pronuncia?: string;
   linkAudio?: string; // HTTPS válido, opcional
+  alternativas?: string[];
+  respostaCorreta?: string;
   tags: string[];
   status: StatusCartao;
   criadoEm: string;
@@ -808,6 +813,8 @@ export interface ItemImportacaoCSV {
   traducao?: string;
   dica?: string;
   pronuncia?: string;
+  alternativas?: string[];
+  respostaCorreta?: string;
   tags: string[];
   status: "valido" | "invalido" | "duplicado";
   erro?: string;
