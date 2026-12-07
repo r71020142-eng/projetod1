@@ -46,10 +46,9 @@ export async function POST(req: NextRequest) {
   try {
     const env = getServerEnv();
     const supabaseUrl = env.supabaseUrl;
-    const publishableKey = env.supabasePublishableKey;
     const secretKey = env.supabaseSecretKey;
 
-    if (!supabaseUrl || !publishableKey || !secretKey) {
+    if (!supabaseUrl || !secretKey) {
       return NextResponse.json(
         { success: false, error: "Serviço de cadastro temporariamente indisponível." },
         { status: 500, headers: NO_CACHE_HEADERS }
@@ -188,66 +187,49 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: true,
-          mensagem: "Seus dados foram recebidos. Por favor, verifique seu e-mail para os próximos passos.",
+          mensagem: "Seus dados foram recebidos. Sua solicitação está aguardando aprovação da equipe administrativa.",
           redirectUrl: "/cadastro/enviado",
         },
         { status: 200, headers: NO_CACHE_HEADERS }
       );
     }
 
-    // 6. Registro no Supabase Auth via signUp oficial
+    // 6. Criação da conta no Supabase Auth sem exigência de confirmação de e-mail
     // Metadados são estritamente sanitizados: NUNCA definem role ou status
-    const publicClient = createSupabaseJsClient(supabaseUrl, publishableKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-
-    const { data: signUpData, error: signUpError } = await publicClient.auth.signUp({
+    const { data: adminCreated, error: adminCreateErr } = await adminClient.auth.admin.createUser({
       email: emailLimpo,
       password: senha,
-      options: {
-        data: {
-          nome_completo: nomeCompleto.trim(),
-          telefone_e164: telefoneE164,
-        },
+      email_confirm: true,
+      user_metadata: {
+        nome_completo: nomeCompleto.trim(),
+        telefone_e164: telefoneE164,
       },
     });
 
-    let authUserId: string;
-
-    if (signUpError || !signUpData?.user) {
-      // Se der erro por já existir no auth.users
-      if (signUpError?.message?.toLowerCase().includes("already registered")) {
+    if (adminCreateErr || !adminCreated?.user) {
+      const errMsg = (adminCreateErr?.message || "").toLowerCase();
+      if (
+        errMsg.includes("already") ||
+        errMsg.includes("registered") ||
+        errMsg.includes("exists")
+      ) {
         return NextResponse.json(
           {
             success: true,
-            mensagem: "Seus dados foram recebidos. Por favor, verifique seu e-mail para os próximos passos.",
+            mensagem: "Seus dados foram recebidos. Sua solicitação está aguardando aprovação da equipe administrativa.",
             redirectUrl: "/cadastro/enviado",
           },
           { status: 200, headers: NO_CACHE_HEADERS }
         );
       }
 
-      // Em ambiente de teste ou falha de SMTP local, fallback seguro para admin.createUser
-      const { data: adminCreated, error: adminCreateErr } = await adminClient.auth.admin.createUser({
-        email: emailLimpo,
-        password: senha,
-        email_confirm: false, // Requer confirmação de e-mail
-        user_metadata: {
-          nome_completo: nomeCompleto.trim(),
-          telefone_e164: telefoneE164,
-        },
-      });
-
-      if (adminCreateErr || !adminCreated?.user) {
-        return NextResponse.json(
-          { success: false, error: "Falha ao processar solicitação de cadastro. Tente novamente mais tarde." },
-          { status: 500, headers: NO_CACHE_HEADERS }
-        );
-      }
-      authUserId = adminCreated.user.id;
-    } else {
-      authUserId = signUpData.user.id;
+      return NextResponse.json(
+        { success: false, error: "Falha ao processar solicitação de cadastro. Tente novamente mais tarde." },
+        { status: 500, headers: NO_CACHE_HEADERS }
+      );
     }
+
+    const authUserId = adminCreated.user.id;
 
     // 7. Garante que em public.perfis o status seja estritamente 'inativo' e role='aluno'
     await adminClient.from("perfis").upsert({
@@ -290,7 +272,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        mensagem: "Cadastro submetido com sucesso! Siga as instruções enviadas para o seu e-mail.",
+        mensagem: "Cadastro enviado com sucesso! Sua solicitação está aguardando aprovação da equipe administrativa.",
         redirectUrl: "/cadastro/enviado",
       },
       { status: 201, headers: NO_CACHE_HEADERS }

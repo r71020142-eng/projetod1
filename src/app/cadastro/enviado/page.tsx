@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { MailCheck, LogIn } from "lucide-react";
+import { Clock, LogIn } from "lucide-react";
 
 export default function CadastroEnviadoPage() {
   return (
@@ -35,38 +35,28 @@ export default function CadastroEnviadoPage() {
         {/* Card Principal */}
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-8 sm:p-10 shadow-2xl backdrop-blur-md text-center">
           <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center mx-auto mb-6 text-amber-400">
-            <MailCheck className="w-8 h-8" />
+            <Clock className="w-8 h-8" />
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white mb-3">
-            Solicitação Enviada com Sucesso!
+            Cadastro Enviado com Sucesso!
           </h1>
           <p className="text-slate-400 text-sm max-w-md mx-auto mb-8">
-            Seus dados cadastrais foram recebidos com segurança. Agora, siga os dois passos abaixo para ativar seu acesso:
+            Seus dados foram recebidos com segurança. Seu cadastro está aguardando aprovação da equipe administrativa.
           </p>
 
-          {/* Passos Ilustrativos */}
+          {/* Aviso de Aprovação */}
           <div className="text-left space-y-4 mb-8">
             <div className="flex items-start gap-4 p-4 rounded-2xl bg-slate-950/60 border border-slate-800">
-              <div className="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0 font-bold text-sm">
-                1
+              <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-white mb-1">Confirme seu E-mail</h2>
+                <h2 className="text-sm font-bold text-white mb-1">
+                  Aguardando aprovação da equipe administrativa
+                </h2>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Enviamos uma mensagem de confirmação para sua caixa de entrada. Clique no link para verificar a autenticidade do seu e-mail.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4 p-4 rounded-2xl bg-slate-950/60 border border-slate-800">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 font-bold text-sm">
-                2
-              </div>
-              <div>
-                <h2 className="text-sm font-bold text-white mb-1">Análise e Liberação Pedagógica</h2>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  Após a confirmação, nossa coordenação acadêmica analisará sua solicitação para atribuir sua turma e cronograma pedagógico.
+                  Nossa equipe administrativa analisará sua solicitação para liberar o seu acesso, atribuir sua turma e montar seu cronograma pedagógico.
                 </p>
               </div>
             </div>
@@ -85,7 +75,7 @@ export default function CadastroEnviadoPage() {
               href="/aguardando-aprovacao"
               className="block text-xs text-slate-400 hover:text-white transition py-2"
             >
-              Já confirmou o e-mail? <span className="text-amber-400 underline">Consultar status de aprovação</span>
+              Acompanhar solicitação: <span className="text-amber-400 underline">Consultar status de aprovação</span>
             </Link>
           </div>
         </div>

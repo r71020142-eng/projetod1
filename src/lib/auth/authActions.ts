@@ -52,7 +52,7 @@ export async function loginAction(
     if (msg.includes("email not confirmed")) {
       return {
         error:
-          "Seu e-mail ainda não foi confirmado ou seu cadastro está aguardando aprovação da coordenação.",
+          "Seu cadastro está aguardando aprovação da equipe administrativa.",
       };
     }
     return {
