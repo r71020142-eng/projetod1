@@ -68,7 +68,10 @@ export async function loginAction(
     .single();
 
   if (profile?.status !== "ativo") {
-    if (profile?.status === "inativo" && profile?.role === "aluno") {
+    if (
+      profile?.status === "inativo" &&
+      (profile?.role === "aluno" || profile?.role === "professor")
+    ) {
       redirect("/aguardando-aprovacao");
     }
     // Encerra a sessão imediatamente em caso de conta inativa/bloqueada

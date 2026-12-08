@@ -28,6 +28,7 @@ export default function AguardandoAprovacaoPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [emailUser, setEmailUser] = useState<string>("");
+  const [perfilRole, setPerfilRole] = useState<"aluno" | "professor">("aluno");
   const [solicitacao, setSolicitacao] = useState<SolicitacaoStatus | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -53,6 +54,10 @@ export default function AguardandoAprovacaoPage() {
         .select("role, status")
         .eq("id", user.id)
         .maybeSingle();
+
+      if (perfil?.role === "professor") {
+        setPerfilRole("professor");
+      }
 
       if (perfil?.status === "ativo") {
         if (perfil.role === "professor") {
@@ -196,14 +201,20 @@ export default function AguardandoAprovacaoPage() {
                 </div>
                 <div className="flex justify-between items-center py-1">
                   <span className="text-slate-400">Próxima Etapa:</span>
-                  <span className="text-slate-300">Liberação de matrícula e turmas</span>
+                  <span className="text-slate-300">
+                    {perfilRole === "professor"
+                      ? "Liberação do perfil docente e turmas"
+                      : "Liberação de matrícula e turmas"}
+                  </span>
                 </div>
               </div>
 
               <div className="p-4 rounded-2xl bg-indigo-950/30 border border-indigo-900/50 text-indigo-300 text-xs text-left flex items-start gap-3 mb-8">
                 <ShieldCheck className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
                 <span>
-                  Assim que sua matrícula for homologada pela secretaria, você receberá um aviso e terá acesso integral aos módulos, aulas síncronas e flashcards.
+                  {perfilRole === "professor"
+                    ? "Assim que seu cadastro docente for homologado pela coordenação, você terá acesso integral ao portal do professor, turmas e agenda."
+                    : "Assim que sua matrícula for homologada pela secretaria, você receberá um aviso e terá acesso integral aos módulos, aulas síncronas e flashcards."}
                 </span>
               </div>
             </div>
@@ -220,7 +231,9 @@ export default function AguardandoAprovacaoPage() {
                 Acesso Liberado!
               </h1>
               <p className="text-sm text-slate-400 mb-6">
-                Sua solicitação de cadastro foi aprovada pela coordenação. Você já pode acessar a plataforma discente.
+                {perfilRole === "professor"
+                  ? "Sua solicitação de cadastro docente foi aprovada pela coordenação. Você já pode acessar o portal do professor."
+                  : "Sua solicitação de cadastro foi aprovada pela coordenação. Você já pode acessar a plataforma discente."}
               </p>
 
               <Link
