@@ -309,9 +309,12 @@ export const aulaSupabaseRepository: IAulaRepository = {
     const aulas = await this.listarPorAluno(alunoId);
     const agoraUtc = new Date().toISOString();
 
-    const agendadas = aulas.filter(
-      (a) => a.status === "agendada" && localToUtc(a.data, a.horario) >= agoraUtc
-    );
+    const agendadas = aulas.filter((a) => {
+      if (a.status !== "agendada") return false;
+      const inicioUtc = localToUtc(a.data, a.horario);
+      const fimUtc = addMinutesToUtc(inicioUtc, a.duracaoMinutos || 50);
+      return fimUtc >= agoraUtc;
+    });
 
     return agendadas[0] || null;
   },

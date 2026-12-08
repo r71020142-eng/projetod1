@@ -88,9 +88,11 @@ export async function obterProximaAulaAlunoServer(
 
       if (aulasErr || !aulasData) return null;
 
-      const aulas = (aulasData as ServerAulaRow[]).filter(
-        (a) => a.status === "agendada" && new Date(a.inicio_em).getTime() >= nowMs
-      );
+      const aulas = (aulasData as ServerAulaRow[]).filter((a) => {
+        if (a.status !== "agendada") return false;
+        const limitIso = a.fim_em || a.inicio_em;
+        return new Date(limitIso).getTime() >= nowMs;
+      });
       if (aulas.length === 0) return null;
 
       aulas.sort((a, b) => new Date(a.inicio_em).getTime() - new Date(b.inicio_em).getTime());
@@ -132,7 +134,7 @@ export async function obterProximaAulaAlunoServer(
         .select("id, turma_id, professor_id, inicio_em, fim_em, titulo, meeting_url, status")
         .in("turma_id", turmaIds)
         .eq("status", "agendada")
-        .gte("inicio_em", new Date(nowMs).toISOString())
+        .gte("fim_em", new Date(nowMs).toISOString())
         .order("inicio_em", { ascending: true })
         .limit(1);
 
