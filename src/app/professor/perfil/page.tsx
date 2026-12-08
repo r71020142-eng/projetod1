@@ -18,6 +18,7 @@ export default function ProfessorPerfilPage() {
   // Editable fields
   const [nomeCompleto, setNomeCompleto] = useState("");
   const [telefone, setTelefone] = useState("");
+  const [dataNascimento, setDataNascimento] = useState("");
   const [biografia, setBiografia] = useState("");
   const [idiomas, setIdiomas] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
@@ -39,6 +40,7 @@ export default function ProfessorPerfilPage() {
           setNomeCompleto(p.nome_completo || "");
           setEmail(p.email || "");
           setTelefone(p.telefone || "");
+          setDataNascimento(p.data_nascimento || "");
           setBiografia(p.biografia_pedagogica || "");
           setIdiomas(
             Array.isArray(p.idiomas_falados)
@@ -77,6 +79,7 @@ export default function ProfessorPerfilPage() {
         body: JSON.stringify({
           nome_completo: nomeCompleto.trim(),
           telefone: telefone.trim(),
+          data_nascimento: dataNascimento.trim() || null,
           biografia_pedagogica: biografia.trim(),
           idiomas_falados: idiomasArray,
           avatar_url: avatarUrl.trim() || null,
@@ -198,6 +201,19 @@ export default function ProfessorPerfilPage() {
                 value={telefone}
                 onChange={(e) => setTelefone(e.target.value)}
                 placeholder="+55 11 99999-9999"
+                className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="input-data-nascimento" className="block text-xs font-bold text-slate-700 mb-1">
+                Data de Nascimento
+              </label>
+              <input
+                id="input-data-nascimento"
+                type="date"
+                value={dataNascimento}
+                onChange={(e) => setDataNascimento(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
               />
             </div>

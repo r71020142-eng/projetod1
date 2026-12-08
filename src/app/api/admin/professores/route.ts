@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { validateBirthDate } from "@/lib/student/studentProfileUtils";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +70,7 @@ export async function POST(req: NextRequest) {
       email,
       senha,
       telefone,
+      dataNascimento,
       biografiaCurta,
       idiomasFalados,
       status,
@@ -177,6 +179,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const dobPostCheck = validateBirthDate(dataNascimento, { required: false });
+    if (!dobPostCheck.valid) {
+      return NextResponse.json(
+        { success: false, error: dobPostCheck.error || "Data de nascimento inválida." },
+        { status: 400 }
+      );
+    }
+
     // 4. Insere o professor na tabela public.professores com o perfil_id vinculado
     const idiomasTratados = Array.isArray(idiomasFalados) && idiomasFalados.length > 0
       ? idiomasFalados.map((i: string) => String(i).trim()).filter(Boolean)
@@ -190,6 +200,7 @@ export async function POST(req: NextRequest) {
         nome_completo: nomeCompleto.trim(),
         email: emailLimpo,
         telefone: telefone ? String(telefone).trim() : null,
+        data_nascimento: dobPostCheck.normalized,
         biografia_pedagogica: biografiaCurta ? String(biografiaCurta).trim() : null,
         idiomas_falados: idiomasTratados,
         status: status || "ativo",
@@ -224,6 +235,7 @@ export async function POST(req: NextRequest) {
         nomeCompleto: novoProf.nome_completo,
         email: novoProf.email,
         telefone: novoProf.telefone || undefined,
+        dataNascimento: novoProf.data_nascimento || undefined,
         biografiaCurta: novoProf.biografia_pedagogica || "",
         idiomasFalados: novoProf.idiomas_falados || [],
         status: novoProf.status,
@@ -261,6 +273,7 @@ export async function PUT(req: NextRequest) {
       email,
       senha,
       telefone,
+      dataNascimento,
       biografiaCurta,
       idiomasFalados,
       status,
@@ -360,6 +373,16 @@ export async function PUT(req: NextRequest) {
     if (nomeCompleto !== undefined) payloadUpdate.nome_completo = String(nomeCompleto).trim();
     if (email !== undefined) payloadUpdate.email = emailLimpo;
     if (telefone !== undefined) payloadUpdate.telefone = telefone ? String(telefone).trim() : null;
+    if (dataNascimento !== undefined) {
+      const dobPutCheck = validateBirthDate(dataNascimento, { required: false });
+      if (!dobPutCheck.valid) {
+        return NextResponse.json(
+          { success: false, error: dobPutCheck.error || "Data de nascimento inválida." },
+          { status: 400 }
+        );
+      }
+      payloadUpdate.data_nascimento = dobPutCheck.normalized;
+    }
     if (biografiaCurta !== undefined) payloadUpdate.biografia_pedagogica = String(biografiaCurta).trim();
     if (idiomasFalados !== undefined && Array.isArray(idiomasFalados)) {
       payloadUpdate.idiomas_falados = idiomasFalados.map((i: string) => String(i).trim()).filter(Boolean);
@@ -418,6 +441,7 @@ export async function PUT(req: NextRequest) {
         nomeCompleto: profAtualizado.nome_completo,
         email: profAtualizado.email,
         telefone: profAtualizado.telefone || undefined,
+        dataNascimento: profAtualizado.data_nascimento || undefined,
         biografiaCurta: profAtualizado.biografia_pedagogica || "",
         idiomasFalados: profAtualizado.idiomas_falados || [],
         status: profAtualizado.status,

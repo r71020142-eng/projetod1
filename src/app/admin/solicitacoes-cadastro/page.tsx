@@ -14,7 +14,10 @@ import {
   AlertCircle,
   Phone,
   Mail,
+  GraduationCap,
 } from "lucide-react";
+
+type TipoSolicitacao = "aluno" | "professor";
 
 interface SolicitacaoItem {
   id: string;
@@ -23,7 +26,7 @@ interface SolicitacaoItem {
   nome_completo: string;
   telefone_e164: string;
   data_nascimento?: string | null;
-  objetivo_ingles: string;
+  objetivo_ingles?: string;
   idioma_desejado?: string | null;
   nivel_declarado?: string | null;
   idade?: number | null;
@@ -33,8 +36,10 @@ interface SolicitacaoItem {
   sobre_aluno?: string | null;
   interesses?: string | null;
   biografia?: string | null;
+  biografia_curta?: string | null;
+  idiomas_falados?: string[] | null;
   aceitou_termos: boolean;
-  aceitou_whatsapp: boolean;
+  aceitou_whatsapp?: boolean;
   versao_termos: string;
   status: "pendente" | "aprovado" | "rejeitado" | "cancelado";
   motivo_rejeicao?: string | null;
@@ -51,12 +56,17 @@ interface Contadores {
 }
 
 export default function SolicitacoesCadastroPage() {
+  const [tipoAtivo, setTipoAtivo] = useState<TipoSolicitacao>("aluno");
   const [solicitacoes, setSolicitacoes] = useState<SolicitacaoItem[]>([]);
   const [contadores, setContadores] = useState<Contadores>({
     pendentes: 0,
     aprovados: 0,
     rejeitados: 0,
     todos: 0,
+  });
+  const [pendentesPorTipo, setPendentesPorTipo] = useState<{ alunos: number; professores: number }>({
+    alunos: 0,
+    professores: 0,
   });
   const [filtroStatus, setFiltroStatus] = useState<string>("pendentes");
   const [termoBusca, setTermoBusca] = useState<string>("");
@@ -72,12 +82,17 @@ export default function SolicitacoesCadastroPage() {
   const carregarSolicitacoes = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/solicitacoes?status=${filtroStatus}`);
+      const res = await fetch(
+        `/api/admin/solicitacoes?tipo=${tipoAtivo}&status=${filtroStatus}`
+      );
       const data = await res.json();
       if (res.ok && data.success) {
         setSolicitacoes(data.solicitacoes || []);
         if (data.contadores) {
           setContadores(data.contadores);
+        }
+        if (data.pendentesPorTipo) {
+          setPendentesPorTipo(data.pendentesPorTipo);
         }
       } else {
         setToast({ tipo: "erro", mensagem: data.error || "Erro ao carregar solicitações." });
@@ -87,7 +102,7 @@ export default function SolicitacoesCadastroPage() {
     } finally {
       setLoading(false);
     }
-  }, [filtroStatus]);
+  }, [filtroStatus, tipoAtivo]);
 
   useEffect(() => {
     carregarSolicitacoes();
@@ -108,13 +123,16 @@ export default function SolicitacoesCadastroPage() {
       const res = await fetch("/api/admin/solicitacoes/aprovar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ solicitacaoId: solicitacao.id }),
+        body: JSON.stringify({ solicitacaoId: solicitacao.id, tipo: tipoAtivo }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
         setToast({
           tipo: "sucesso",
-          mensagem: `Solicitação de "${solicitacao.nome_completo}" aprovada! Aluno vinculado com sucesso.`,
+          mensagem:
+            tipoAtivo === "professor"
+              ? `Solicitação de "${solicitacao.nome_completo}" aprovada! Professor ativado com sucesso.`
+              : `Solicitação de "${solicitacao.nome_completo}" aprovada! Aluno vinculado com sucesso.`,
         });
         carregarSolicitacoes();
       } else {
@@ -143,6 +161,7 @@ export default function SolicitacoesCadastroPage() {
         body: JSON.stringify({
           solicitacaoId: solicitacaoParaRejeitar.id,
           motivo: motivoRejeicao.trim(),
+          tipo: tipoAtivo,
         }),
       });
       const data = await res.json();
@@ -171,7 +190,7 @@ export default function SolicitacoesCadastroPage() {
       const res = await fetch("/api/admin/solicitacoes/reconsiderar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ solicitacaoId: solicitacao.id }),
+        body: JSON.stringify({ solicitacaoId: solicitacao.id, tipo: tipoAtivo }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -198,7 +217,9 @@ export default function SolicitacoesCadastroPage() {
       item.nome_completo.toLowerCase().includes(t) ||
       item.email_normalizado.toLowerCase().includes(t) ||
       item.telefone_e164.includes(t) ||
-      item.objetivo_ingles.toLowerCase().includes(t)
+      (item.objetivo_ingles || "").toLowerCase().includes(t) ||
+      (item.biografia_curta || "").toLowerCase().includes(t) ||
+      (item.idiomas_falados || []).some((id) => id.toLowerCase().includes(t))
     );
   });
 
@@ -233,8 +254,52 @@ export default function SolicitacoesCadastroPage() {
             </span>
           </div>
           <p className="text-sm text-slate-500 mt-1">
-            Fila de homologação e aprovação de novos discentes cadastrados pelo portal público.
+            Fila de homologação e aprovação de novos discentes e professores cadastrados pelo portal público.
           </p>
+        </div>
+
+        {/* Seletor de Tipo (Alunos vs Professores) */}
+        <div className="inline-flex items-center p-1 rounded-2xl bg-slate-100 border border-slate-200/80 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setSolicitacaoDetalhes(null);
+              setTipoAtivo("aluno");
+            }}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 ${
+              tipoAtivo === "aluno"
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <UserCheck className="w-3.5 h-3.5" />
+            <span>Alunos</span>
+            {pendentesPorTipo.alunos > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                {pendentesPorTipo.alunos}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSolicitacaoDetalhes(null);
+              setTipoAtivo("professor");
+            }}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 ${
+              tipoAtivo === "professor"
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <GraduationCap className="w-3.5 h-3.5" />
+            <span>Professores</span>
+            {pendentesPorTipo.professores > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                {pendentesPorTipo.professores}
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
@@ -317,9 +382,9 @@ export default function SolicitacoesCadastroPage() {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-4">Aluno / Contato</th>
-                  <th className="py-3 px-4">Objetivo / Nível</th>
-                  <th className="py-3 px-4">WhatsApp</th>
+                  <th className="py-3 px-4">{tipoAtivo === "professor" ? "Professor / Contato" : "Aluno / Contato"}</th>
+                  <th className="py-3 px-4">{tipoAtivo === "professor" ? "Idiomas / Biografia" : "Objetivo / Nível"}</th>
+                  <th className="py-3 px-4">{tipoAtivo === "professor" ? "Nascimento" : "WhatsApp"}</th>
                   <th className="py-3 px-4">Data Solicitação</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Ações</th>
@@ -343,17 +408,41 @@ export default function SolicitacoesCadastroPage() {
                         </div>
                       </td>
 
-                      {/* Objetivo e Nível */}
+                      {/* Objetivo / Idiomas */}
                       <td className="py-3.5 px-4">
-                        <div className="text-slate-800 font-medium">{sol.objetivo_ingles}</div>
-                        <div className="text-[11px] text-slate-400">
-                          {sol.nivel_declarado ? `Nível Declarado: ${sol.nivel_declarado}` : "Nivelamento Pendente"}
-                        </div>
+                        {tipoAtivo === "professor" ? (
+                          <>
+                            <div className="flex flex-wrap gap-1 mb-1">
+                              {(sol.idiomas_falados || []).map((lang) => (
+                                <span
+                                  key={lang}
+                                  className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-medium text-[10px] border border-indigo-200"
+                                >
+                                  {lang}
+                                </span>
+                              ))}
+                            </div>
+                            <div className="text-[11px] text-slate-500 line-clamp-1 max-w-xs">
+                              {sol.biografia_curta || "Sem biografia"}
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="text-slate-800 font-medium">{sol.objetivo_ingles}</div>
+                            <div className="text-[11px] text-slate-400">
+                              {sol.nivel_declarado ? `Nível Declarado: ${sol.nivel_declarado}` : "Nivelamento Pendente"}
+                            </div>
+                          </>
+                        )}
                       </td>
 
-                      {/* WhatsApp Consent */}
+                      {/* WhatsApp Consent ou Data Nascimento */}
                       <td className="py-3.5 px-4">
-                        {sol.aceitou_whatsapp ? (
+                        {tipoAtivo === "professor" ? (
+                          <span className="text-slate-700 font-medium text-[11px]">
+                            {sol.data_nascimento || "Não informada"}
+                          </span>
+                        ) : sol.aceitou_whatsapp ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium text-[10px] border border-emerald-200">
                             Autorizado
                           </span>
@@ -497,95 +586,127 @@ export default function SolicitacoesCadastroPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Objetivo Principal</span>
-                  <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 font-medium">
-                    {solicitacaoDetalhes.objetivo_ingles}
-                  </p>
-                </div>
-                <div className="space-y-1">
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Idioma que deseja aprender</span>
-                  <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 font-medium">
-                    {solicitacaoDetalhes.idioma_desejado || "Não informado"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Data de Nascimento</span>
-                  <span>{solicitacaoDetalhes.data_nascimento || "Não informada"}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Nível Declarado</span>
-                  <span>{solicitacaoDetalhes.nivel_declarado || "Nivelamento pendente"}</span>
-                </div>
-              </div>
-
-              {(solicitacaoDetalhes.idade ||
-                solicitacaoDetalhes.nacionalidade ||
-                solicitacaoDetalhes.profissao ||
-                solicitacaoDetalhes.nivel_escolar ||
-                solicitacaoDetalhes.sobre_aluno ||
-                solicitacaoDetalhes.interesses ||
-                solicitacaoDetalhes.biografia) && (
-                <div className="pt-2 border-t border-slate-100 space-y-2.5">
-                  <span className="text-slate-500 block text-[10px] uppercase font-bold tracking-wider">
-                    Perfil Pessoal (Transferido para a ficha do aluno ao aprovar)
-                  </span>
-
-                  <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                    <div>
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Idade</span>
-                      <span className="font-medium text-slate-800">
-                        {solicitacaoDetalhes.idade ? `${solicitacaoDetalhes.idade} anos` : "Não informada"}
-                      </span>
+              {tipoAtivo === "professor" ? (
+                <div className="space-y-3">
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Data de Nascimento</span>
+                    <span className="font-medium text-slate-800">
+                      {solicitacaoDetalhes.data_nascimento || "Não informada"}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Idiomas Falados</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(solicitacaoDetalhes.idiomas_falados || []).map((lang) => (
+                        <span
+                          key={lang}
+                          className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium text-[11px] border border-indigo-200"
+                        >
+                          {lang}
+                        </span>
+                      ))}
                     </div>
-                    <div>
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Nacionalidade</span>
-                      <span className="font-medium text-slate-800">
-                        {solicitacaoDetalhes.nacionalidade || "Não informada"}
-                      </span>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Biografia Curta</span>
+                    <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 whitespace-pre-wrap">
+                      {solicitacaoDetalhes.biografia_curta || "Não informada"}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Objetivo Principal</span>
+                      <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 font-medium">
+                        {solicitacaoDetalhes.objetivo_ingles}
+                      </p>
                     </div>
-                    <div>
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Profissão</span>
-                      <span className="font-medium text-slate-800">
-                        {solicitacaoDetalhes.profissao || "Não informada"}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Nível Escolar</span>
-                      <span className="font-medium text-slate-800">
-                        {solicitacaoDetalhes.nivel_escolar || "Não informado"}
-                      </span>
+                    <div className="space-y-1">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Idioma que deseja aprender</span>
+                      <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 font-medium">
+                        {solicitacaoDetalhes.idioma_desejado || "Não informado"}
+                      </p>
                     </div>
                   </div>
 
-                  {solicitacaoDetalhes.interesses && (
-                    <div className="space-y-1">
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Interesses</span>
-                      <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                        {solicitacaoDetalhes.interesses}
-                      </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Data de Nascimento</span>
+                      <span>{solicitacaoDetalhes.data_nascimento || "Não informada"}</span>
                     </div>
-                  )}
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Nível Declarado</span>
+                      <span>{solicitacaoDetalhes.nivel_declarado || "Nivelamento pendente"}</span>
+                    </div>
+                  </div>
 
-                  {(solicitacaoDetalhes.biografia || solicitacaoDetalhes.sobre_aluno) && (
-                    <div className="space-y-1">
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Biografia</span>
-                      <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 whitespace-pre-wrap">
-                        {(() => {
-                          const bio = (solicitacaoDetalhes.biografia || "").trim();
-                          const sobre = (solicitacaoDetalhes.sobre_aluno || "").trim();
-                          if (!bio) return sobre;
-                          if (!sobre || bio.toLowerCase().includes(sobre.toLowerCase())) return bio;
-                          return `${bio}\n\n${sobre}`;
-                        })()}
-                      </p>
+                  {(solicitacaoDetalhes.idade ||
+                    solicitacaoDetalhes.nacionalidade ||
+                    solicitacaoDetalhes.profissao ||
+                    solicitacaoDetalhes.nivel_escolar ||
+                    solicitacaoDetalhes.sobre_aluno ||
+                    solicitacaoDetalhes.interesses ||
+                    solicitacaoDetalhes.biografia) && (
+                    <div className="pt-2 border-t border-slate-100 space-y-2.5">
+                      <span className="text-slate-500 block text-[10px] uppercase font-bold tracking-wider">
+                        Perfil Pessoal (Transferido para a ficha do aluno ao aprovar)
+                      </span>
+
+                      <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div>
+                          <span className="text-slate-400 block text-[10px] uppercase font-semibold">Idade</span>
+                          <span className="font-medium text-slate-800">
+                            {solicitacaoDetalhes.idade ? `${solicitacaoDetalhes.idade} anos` : "Não informada"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block text-[10px] uppercase font-semibold">Nacionalidade</span>
+                          <span className="font-medium text-slate-800">
+                            {solicitacaoDetalhes.nacionalidade || "Não informada"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block text-[10px] uppercase font-semibold">Profissão</span>
+                          <span className="font-medium text-slate-800">
+                            {solicitacaoDetalhes.profissao || "Não informada"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block text-[10px] uppercase font-semibold">Nível Escolar</span>
+                          <span className="font-medium text-slate-800">
+                            {solicitacaoDetalhes.nivel_escolar || "Não informado"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {solicitacaoDetalhes.interesses && (
+                        <div className="space-y-1">
+                          <span className="text-slate-400 block text-[10px] uppercase font-semibold">Interesses</span>
+                          <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            {solicitacaoDetalhes.interesses}
+                          </p>
+                        </div>
+                      )}
+
+                      {(solicitacaoDetalhes.biografia || solicitacaoDetalhes.sobre_aluno) && (
+                        <div className="space-y-1">
+                          <span className="text-slate-400 block text-[10px] uppercase font-semibold">Biografia</span>
+                          <p className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 whitespace-pre-wrap">
+                            {(() => {
+                              const bio = (solicitacaoDetalhes.biografia || "").trim();
+                              const sobre = (solicitacaoDetalhes.sobre_aluno || "").trim();
+                              if (!bio) return sobre;
+                              if (!sobre || bio.toLowerCase().includes(sobre.toLowerCase())) return bio;
+                              return `${bio}\n\n${sobre}`;
+                            })()}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
-                </div>
+                </>
               )}
 
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
@@ -593,10 +714,12 @@ export default function SolicitacoesCadastroPage() {
                   <span className="text-slate-400 block text-[10px] uppercase font-semibold">Termos de Uso</span>
                   <span className="text-emerald-700 font-semibold">Aceitos ({solicitacaoDetalhes.versao_termos})</span>
                 </div>
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-semibold">Notificações WhatsApp</span>
-                  <span>{solicitacaoDetalhes.aceitou_whatsapp ? "Sim, autorizado" : "Não autorizado"}</span>
-                </div>
+                {tipoAtivo === "aluno" && (
+                  <div>
+                    <span className="text-slate-400 block text-[10px] uppercase font-semibold">Notificações WhatsApp</span>
+                    <span>{solicitacaoDetalhes.aceitou_whatsapp ? "Sim, autorizado" : "Não autorizado"}</span>
+                  </div>
+                )}
               </div>
 
               {solicitacaoDetalhes.motivo_rejeicao && (

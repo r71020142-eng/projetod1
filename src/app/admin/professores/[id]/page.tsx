@@ -382,6 +382,15 @@ export default function AdminProfessorDetalhesPage() {
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                <span className="text-slate-400 block text-[11px] font-medium">Data de Nascimento</span>
+                <span className="font-bold text-slate-900 mt-0.5 block">
+                  {professor.dataNascimento
+                    ? new Date(`${professor.dataNascimento}T12:00:00Z`).toLocaleDateString("pt-BR")
+                    : "Não informada"}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
                 <span className="text-slate-400 block text-[11px] font-medium">Data de Cadastro</span>
                 <span className="font-bold text-slate-900 mt-0.5 block">{dataCadastroFormatada}</span>
               </div>

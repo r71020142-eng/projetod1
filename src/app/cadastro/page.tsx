@@ -613,11 +613,19 @@ export default function CadastroAlunoPage() {
           </form>
 
           {/* Rodapé com Link para Login */}
-          <div className="mt-6 text-center text-xs text-slate-400 border-t border-slate-800 pt-4">
-            Já possui uma conta na Juno Academy?{" "}
-            <Link href="/login" className="text-amber-400 font-semibold hover:underline">
-              Fazer Login
-            </Link>
+          <div className="mt-6 text-center text-xs text-slate-400 border-t border-slate-800 pt-4 space-y-1.5">
+            <div>
+              Já possui uma conta na Juno Academy?{" "}
+              <Link href="/login" className="text-amber-400 font-semibold hover:underline">
+                Fazer Login
+              </Link>
+            </div>
+            <div>
+              É professor e deseja se cadastrar?{" "}
+              <Link href="/cadastro/professor" className="text-slate-300 hover:text-amber-400 underline">
+                Cadastro de Professor
+              </Link>
+            </div>
           </div>
         </div>
       </div>

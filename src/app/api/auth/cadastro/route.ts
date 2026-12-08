@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createSupabaseJsClient } from "@supabase/supabase-js";
 import { getServerEnv } from "@/lib/env";
-import { formatarParaE164 } from "@/lib/auth/phoneValidation";
+import { formatarParaE164, validarComplexidadeSenha } from "@/lib/auth/phoneValidation";
 import {
   validateBirthDate,
   calculateAgeFromBirthDate,
@@ -15,28 +15,6 @@ const NO_CACHE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",
   Pragma: "no-cache",
 };
-
-/**
- * Validação rigorosa dos requisitos de complexidade da senha.
- */
-function validarComplexidadeSenha(senha: string): { valida: boolean; erro?: string } {
-  if (senha.length < 8) {
-    return { valida: false, erro: "A senha deve conter no mínimo 8 caracteres." };
-  }
-  if (!/[A-Z]/.test(senha)) {
-    return { valida: false, erro: "A senha deve conter pelo menos uma letra maiúscula." };
-  }
-  if (!/[a-z]/.test(senha)) {
-    return { valida: false, erro: "A senha deve conter pelo menos uma letra minúscula." };
-  }
-  if (!/[0-9]/.test(senha)) {
-    return { valida: false, erro: "A senha deve conter pelo menos um número." };
-  }
-  if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?]/.test(senha)) {
-    return { valida: false, erro: "A senha deve conter pelo menos um caractere especial (!@#$%...)." };
-  }
-  return { valida: true };
-}
 
 /**
  * Endpoint de Autocadastro Público de Alunos.

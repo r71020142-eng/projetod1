@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { solicitacaoId } = body;
+    const { solicitacaoId, tipo } = body;
 
     if (!solicitacaoId) {
       return NextResponse.json(
@@ -63,9 +63,14 @@ export async function POST(req: NextRequest) {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    const rpcName =
+      tipo === "professor"
+        ? "aprovar_solicitacao_professor"
+        : "aprovar_solicitacao_cadastro";
+
     // Executa a RPC transacional com bloqueio pessimista
     const { data: rpcResult, error: rpcError } = await adminClient.rpc(
-      "aprovar_solicitacao_cadastro",
+      rpcName,
       {
         p_solicitacao_id: solicitacaoId,
         p_analisado_por: user.id,
@@ -82,7 +87,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        mensagem: "Solicitação aprovada e perfil discente ativado com sucesso.",
+        mensagem:
+          tipo === "professor"
+            ? "Solicitação aprovada e perfil docente ativado com sucesso."
+            : "Solicitação aprovada e perfil discente ativado com sucesso.",
         resultado: rpcResult,
       },
       { headers: NO_CACHE_HEADERS }

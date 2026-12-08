@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { solicitacaoId } = body;
+    const { solicitacaoId, tipo } = body;
 
     if (!solicitacaoId) {
       return NextResponse.json(
@@ -63,8 +63,13 @@ export async function POST(req: NextRequest) {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    const rpcName =
+      tipo === "professor"
+        ? "reconsiderar_solicitacao_professor"
+        : "reconsiderar_solicitacao_cadastro";
+
     const { data: rpcResult, error: rpcError } = await adminClient.rpc(
-      "reconsiderar_solicitacao_cadastro",
+      rpcName,
       {
         p_solicitacao_id: solicitacaoId,
         p_analisado_por: user.id,

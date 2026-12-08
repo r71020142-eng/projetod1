@@ -54,3 +54,25 @@ export function formatarParaE164(ddi: string, numeroLocal: string): { e164: stri
 
   return { e164, valido: true };
 }
+
+/**
+ * Validação rigorosa dos requisitos de complexidade da senha.
+ */
+export function validarComplexidadeSenha(senha: string): { valida: boolean; erro?: string } {
+  if (senha.length < 8) {
+    return { valida: false, erro: "A senha deve conter no mínimo 8 caracteres." };
+  }
+  if (!/[A-Z]/.test(senha)) {
+    return { valida: false, erro: "A senha deve conter pelo menos uma letra maiúscula." };
+  }
+  if (!/[a-z]/.test(senha)) {
+    return { valida: false, erro: "A senha deve conter pelo menos uma letra minúscula." };
+  }
+  if (!/[0-9]/.test(senha)) {
+    return { valida: false, erro: "A senha deve conter pelo menos um número." };
+  }
+  if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?]/.test(senha)) {
+    return { valida: false, erro: "A senha deve conter pelo menos um caractere especial (!@#$%...)." };
+  }
+  return { valida: true };
+}

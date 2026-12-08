@@ -51,6 +51,11 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const statusFiltro = searchParams.get("status") || "pendentes";
+    const tipo = searchParams.get("tipo") === "professor" ? "professor" : "aluno";
+    const tabela =
+      tipo === "professor"
+        ? "solicitacoes_cadastro_professores"
+        : "solicitacoes_cadastro_alunos";
 
     const env = getServerEnv();
     const adminClient = createSupabaseJsClient(env.supabaseUrl, env.supabaseSecretKey, {
@@ -58,7 +63,7 @@ export async function GET(req: NextRequest) {
     });
 
     let query = adminClient
-      .from("solicitacoes_cadastro_alunos")
+      .from(tabela)
       .select("*, analisador:analisado_por(nome_completo, email)")
       .order("created_at", { ascending: false });
 
@@ -79,35 +84,50 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Contadores para os filtros
+    // Contadores para os filtros do tipo ativo
     const { count: totalPendentes } = await adminClient
-      .from("solicitacoes_cadastro_alunos")
+      .from(tabela)
       .select("*", { count: "exact", head: true })
       .eq("status", "pendente");
 
     const { count: totalAprovados } = await adminClient
-      .from("solicitacoes_cadastro_alunos")
+      .from(tabela)
       .select("*", { count: "exact", head: true })
       .eq("status", "aprovado");
 
     const { count: totalRejeitados } = await adminClient
-      .from("solicitacoes_cadastro_alunos")
+      .from(tabela)
       .select("*", { count: "exact", head: true })
       .eq("status", "rejeitado");
 
     const { count: totalGeral } = await adminClient
-      .from("solicitacoes_cadastro_alunos")
+      .from(tabela)
       .select("*", { count: "exact", head: true });
+
+    const { count: pendentesAlunos } = await adminClient
+      .from("solicitacoes_cadastro_alunos")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "pendente");
+
+    const { count: pendentesProfessores } = await adminClient
+      .from("solicitacoes_cadastro_professores")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "pendente");
 
     return NextResponse.json(
       {
         success: true,
+        tipo,
         solicitacoes: solicitacoes || [],
         contadores: {
           pendentes: totalPendentes || 0,
           aprovados: totalAprovados || 0,
           rejeitados: totalRejeitados || 0,
           todos: totalGeral || 0,
+        },
+        pendentesPorTipo: {
+          alunos: pendentesAlunos || 0,
+          professores: pendentesProfessores || 0,
         },
       },
       { headers: NO_CACHE_HEADERS }

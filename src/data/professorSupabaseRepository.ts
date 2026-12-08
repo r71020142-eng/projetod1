@@ -9,6 +9,7 @@ interface ProfessorDbRow {
   nome_completo: string;
   email: string;
   telefone: string | null;
+  data_nascimento?: string | null;
   biografia_pedagogica: string | null;
   idiomas_falados: string[] | null;
   status: string;
@@ -34,6 +35,7 @@ function mapRowToProfessor(row: ProfessorDbRow): Professor {
     nomeCompleto: row.nome_completo,
     email: row.email,
     telefone: row.telefone || undefined,
+    dataNascimento: row.data_nascimento || undefined,
     biografiaCurta: row.biografia_pedagogica || "",
     idiomasFalados: row.idiomas_falados || [],
     status: (row.status || "ativo") as Professor["status"],
@@ -243,6 +245,7 @@ export const professorSupabaseRepository: IProfessorRepository = {
       nome_completo?: string;
       email?: string;
       telefone?: string | null;
+      data_nascimento?: string | null;
       biografia_pedagogica?: string | null;
       idiomas_falados?: string[];
       status?: string;
@@ -256,6 +259,9 @@ export const professorSupabaseRepository: IProfessorRepository = {
     }
     if (dados.telefone !== undefined) {
       payload.telefone = dados.telefone ? normalizeText(dados.telefone) : null;
+    }
+    if (dados.dataNascimento !== undefined) {
+      payload.data_nascimento = dados.dataNascimento ? dados.dataNascimento.trim() : null;
     }
     if (dados.biografiaCurta !== undefined) {
       payload.biografia_pedagogica = dados.biografiaCurta

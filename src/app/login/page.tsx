@@ -208,11 +208,20 @@ function LoginFormContent() {
             </button>
           </form>
 
-          {/* Rodapé Seguro Sem Cadastro Público */}
-          <div className="mt-6 pt-5 border-t border-white/5 text-center">
+          {/* Links de Autocadastro */}
+          <div className="mt-6 pt-5 border-t border-white/5 text-center space-y-2">
             <p className="text-[11px] text-gray-400 leading-relaxed">
-              Acesso exclusivo para discentes matriculados, corpo docente e equipe de gestão. Não há cadastro público.
+              Solicitações de acesso passam por aprovação da equipe administrativa.
             </p>
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs">
+              <Link href="/cadastro" className="text-[#EDB84E] hover:underline font-medium">
+                Cadastro de Aluno
+              </Link>
+              <span className="text-white/20" aria-hidden="true">•</span>
+              <Link href="/cadastro/professor" className="text-[#EDB84E] hover:underline font-medium">
+                Cadastro de Professor
+              </Link>
+            </div>
           </div>
         </div>
       </div>

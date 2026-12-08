@@ -79,8 +79,14 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/auth/") ||
     pathname === "/acesso-negado";
 
-  // Se o usuário já estiver logado e tentar acessar a tela de login ou recuperação
-  if (user && (pathname === "/login" || pathname === "/esqueci-senha" || pathname === "/cadastro")) {
+  // Se o usuário já estiver logado e tentar acessar a tela de login, recuperação ou autocadastro
+  if (
+    user &&
+    (pathname === "/login" ||
+      pathname === "/esqueci-senha" ||
+      pathname === "/cadastro" ||
+      pathname === "/cadastro/professor")
+  ) {
     const { data: profile } = await supabase
       .from("perfis")
       .select("role, status")

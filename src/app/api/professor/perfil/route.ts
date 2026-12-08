@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { validateBirthDate } from "@/lib/student/studentProfileUtils";
 
 export async function GET() {
   try {
@@ -22,7 +23,7 @@ export async function GET() {
 
     const { data: profRow, error: profError } = await supabase
       .from("professores")
-      .select("id, perfil_id, nome_completo, email, telefone, biografia_pedagogica, idiomas_falados, status, avatar_url")
+      .select("id, perfil_id, nome_completo, email, telefone, data_nascimento, biografia_pedagogica, idiomas_falados, status, avatar_url")
       .eq("perfil_id", user.id)
       .single();
 
@@ -65,6 +66,7 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const {
       telefone,
+      data_nascimento,
       biografia_pedagogica,
       idiomas_falados,
       avatar_url,
@@ -76,6 +78,16 @@ export async function PUT(request: NextRequest) {
     };
 
     if (telefone !== undefined) updatePayload.telefone = telefone;
+    if (data_nascimento !== undefined) {
+      const dobCheck = validateBirthDate(data_nascimento, { required: false });
+      if (!dobCheck.valid) {
+        return NextResponse.json(
+          { error: dobCheck.error || "Data de nascimento inválida." },
+          { status: 400 }
+        );
+      }
+      updatePayload.data_nascimento = dobCheck.normalized;
+    }
     if (biografia_pedagogica !== undefined) updatePayload.biografia_pedagogica = biografia_pedagogica;
     if (idiomas_falados !== undefined) updatePayload.idiomas_falados = idiomas_falados;
     if (avatar_url !== undefined) updatePayload.avatar_url = avatar_url;

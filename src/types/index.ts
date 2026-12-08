@@ -198,6 +198,7 @@ export interface Professor {
   nomeCompleto: string;
   email: string;
   telefone?: string;
+  dataNascimento?: string;
   biografiaCurta: string;
   idiomasFalados: string[];
   status: StatusCadastro;

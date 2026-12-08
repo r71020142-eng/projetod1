@@ -54,14 +54,29 @@ export default function AguardandoAprovacaoPage() {
         .eq("id", user.id)
         .maybeSingle();
 
-      if (perfil?.status === "ativo" && perfil?.role === "aluno") {
-        router.push("/aluno");
-        return;
+      if (perfil?.status === "ativo") {
+        if (perfil.role === "professor") {
+          router.push("/professor");
+          return;
+        }
+        if (perfil.role === "aluno") {
+          router.push("/aluno");
+          return;
+        }
+        if (perfil.role === "admin") {
+          router.push("/admin");
+          return;
+        }
       }
+
+      const tabelaSol =
+        perfil?.role === "professor"
+          ? "solicitacoes_cadastro_professores"
+          : "solicitacoes_cadastro_alunos";
 
       // Consulta a solicitação do usuário logado (respeitando RLS auth_user_id = auth.uid())
       const { data: solData } = await supabase
-        .from("solicitacoes_cadastro_alunos")
+        .from(tabelaSol)
         .select("status, nome_completo, email_normalizado, telefone_e164, created_at, motivo_rejeicao")
         .eq("auth_user_id", user.id)
         .order("created_at", { ascending: false })
@@ -79,14 +94,14 @@ export default function AguardandoAprovacaoPage() {
         });
 
         if (solData.status === "aprovado") {
-          router.push("/aluno");
+          router.push(perfil?.role === "professor" ? "/professor" : "/aluno");
           return;
         }
       } else {
         // Se não tiver registro em solicitacoes, mas perfil está inativo
         setSolicitacao({
           status: "pendente",
-          nomeCompleto: "Aluno",
+          nomeCompleto: perfil?.role === "professor" ? "Professor" : "Aluno",
           email: user.email || "",
           telefoneE164: "",
           createdAt: new Date().toISOString(),
