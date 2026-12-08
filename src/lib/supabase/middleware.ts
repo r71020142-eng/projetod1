@@ -162,7 +162,10 @@ export async function updateSession(request: NextRequest) {
 
     // Bloqueio de contas inativas ou pendentes de aprovação
     if (profile.status !== "ativo") {
-      if (profile.status === "inativo" && profile.role === "aluno") {
+      if (
+        profile.status === "inativo" &&
+        (profile.role === "aluno" || profile.role === "professor")
+      ) {
         const waitingUrl = request.nextUrl.clone();
         waitingUrl.pathname = "/aguardando-aprovacao";
         return NextResponse.redirect(waitingUrl);
