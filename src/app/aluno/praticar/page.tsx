@@ -10,6 +10,7 @@ import {
   Clock,
   CheckCircle2,
   PlayCircle,
+  Sparkles,
 } from "lucide-react";
 import { Baralho, SelfPresentation } from "@/types";
 import {
@@ -105,7 +106,20 @@ export default function AlunoPraticarHubPage() {
   const pendentes = atividades.filter((a) => a.statusAluno !== "concluida");
   const atividadeDestaque =
     pendentes.find((a) => a.statusAluno === "em_andamento") || pendentes[0];
-  const atividadesPreview = (pendentes.length > 0 ? pendentes : atividades).slice(0, 6);
+  const atividadesGrammar = atividades.filter(
+    (a) => a.tipo === "multipla_escolha" || a.categoria.toLowerCase().includes("grammar")
+  );
+  const atividadesLeitura = atividades.filter(
+    (a) => a.tipo !== "multipla_escolha" && !a.categoria.toLowerCase().includes("grammar")
+  );
+  const readingPreviewSource = atividadesLeitura.filter((a) => a.statusAluno !== "concluida");
+  const atividadesPreview = (
+    readingPreviewSource.length > 0 ? readingPreviewSource : atividadesLeitura
+  ).slice(0, 6);
+  const grammarPreviewSource = atividadesGrammar.filter((a) => a.statusAluno !== "concluida");
+  const grammarPreview = (
+    grammarPreviewSource.length > 0 ? grammarPreviewSource : atividadesGrammar
+  ).slice(0, 6);
   const totalRevisoesFlashcards = Object.values(revisoesMap).reduce(
     (sum, n) => sum + n,
     0
@@ -235,7 +249,68 @@ export default function AlunoPraticarHubPage() {
         )}
       </StudentSection>
 
-      {/* 2. Flashcards / Memorização SRS */}
+      {/* 2. Grammar Interativo (A1–C2) */}
+      <StudentSection
+        title="Grammar"
+        actionLabel="Ver todos"
+        actionHref="/aluno/atividades?categoria=Grammar"
+      >
+        {grammarPreview.length === 0 ? (
+          <div className="student-surface-card p-5 text-sm text-[#667085] flex items-center justify-between gap-3">
+            <span>Nenhum exercício de gramática disponível no momento.</span>
+            <Link
+              href="/aluno/atividades?categoria=Grammar"
+              className="font-semibold text-[#6038E8] hover:underline shrink-0"
+            >
+              Explorar
+            </Link>
+          </div>
+        ) : (
+          <div
+            className={
+              grammarPreview.length > 3
+                ? "flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-5 px-5 pb-2 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+            }
+          >
+            {grammarPreview.map((atv) => (
+              <Link
+                key={atv.id}
+                href={`/aluno/atividades/${atv.id}/realizar`}
+                className="snap-start shrink-0 min-w-[250px] sm:min-w-0 student-surface-card p-4 flex flex-col justify-between gap-3 hover:border-[#6038E8]/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6038E8]"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#FAF2DD] text-[#9A6816]">
+                      <Sparkles className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
+                      {atv.nivel}
+                    </span>
+                    {atv.statusAluno === "concluida" && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#16A36A]">
+                        <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        Concluída
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="text-[16px] font-bold text-[#07162F] line-clamp-2 leading-snug">
+                    {atv.titulo}
+                  </h3>
+                  <p className="text-xs text-[#667085] line-clamp-1">
+                    {atv.questoes?.length || 10} lacunas • Correção na hora
+                  </p>
+                </div>
+
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-[#6038E8]">
+                  <span>Praticar gramática</span>
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </StudentSection>
+
+      {/* 3. Flashcards / Memorização SRS */}
       <StudentSection
         title={`Flashcards${totalRevisoesFlashcards > 0 ? ` (${totalRevisoesFlashcards} hoje)` : ""}`}
         actionLabel="Todos os baralhos"

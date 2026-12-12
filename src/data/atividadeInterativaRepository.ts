@@ -79,12 +79,22 @@ export interface ResultadoTentativa {
   respostas: RespostaResultadoQuestao[];
 }
 
+export interface FeedbackImediatoQuestao {
+  questaoId: string;
+  alternativaEscolhidaId: string;
+  alternativaCorretaId: string;
+  correta: boolean;
+  explicacao: string;
+}
+
 export interface TentativaAtivaInfo {
   id: string;
   exercicioId: string;
   numeroTentativa: number;
   status: "em_andamento";
   respostasSalvas: Record<string, string>;
+  respostasCorrigidasParciais?: Record<string, FeedbackImediatoQuestao>;
+  politicaGabarito?: "imediato" | "apos_tentativa";
   tempoGastoSegundos: number;
   questoes: QuestaoSanitizada[];
   iniciadaEm: string;
@@ -232,9 +242,48 @@ export const atividadeInterativaRepository = {
         numeroTentativa: data.numero_tentativa,
         status: "em_andamento",
         respostasSalvas: data.respostas_salvas || {},
+        respostasCorrigidasParciais: data.respostas_corrigidas_parciais || {},
+        politicaGabarito:
+          data.politica_gabarito === "imediato" ? "imediato" : "apos_tentativa",
         tempoGastoSegundos: data.tempo_gasto_segundos || 0,
         questoes: Array.isArray(data.questoes) ? data.questoes : [],
         iniciadaEm: data.iniciada_em,
+      },
+    };
+  },
+
+  /**
+   * Verifica imediatamente uma única questão (somente exercícios com politica_gabarito = 'imediato')
+   */
+  async verificarRespostaImediato(
+    tentativaId: string,
+    questaoId: string,
+    alternativaId: string
+  ): Promise<{ success: boolean; data?: FeedbackImediatoQuestao; error?: string }> {
+    const supabase = getBrowserSupabaseClient();
+    if (!supabase) return { success: false, error: "Cliente Supabase indisponível." };
+
+    const { data, error } = await supabase.rpc("verificar_resposta_exercicio_imediato", {
+      p_tentativa_id: tentativaId,
+      p_questao_id: questaoId,
+      p_alternativa_id: alternativaId,
+    });
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: error?.message || "Não foi possível verificar esta resposta.",
+      };
+    }
+
+    return {
+      success: true,
+      data: {
+        questaoId: data.questaoId,
+        alternativaEscolhidaId: data.alternativaEscolhidaId,
+        alternativaCorretaId: data.alternativaCorretaId,
+        correta: Boolean(data.correta),
+        explicacao: data.explicacao || "",
       },
     };
   },

@@ -29,7 +29,9 @@ import {
   QuestaoSanitizada,
   TentativaAtivaInfo,
   ResultadoTentativa,
+  FeedbackImediatoQuestao,
 } from "@/data/atividadeInterativaRepository";
+import { GrammarExerciseView } from "@/components/aluno/GrammarExerciseView";
 
 const LETRAS_ALTERNATIVAS = ["a", "b", "c", "d", "e", "f"];
 const VELOCIDADES = [0.75, 0.9, 1, 1.15, 1.25];
@@ -50,6 +52,10 @@ export default function RealizarAtividadeInterativaPage() {
 
   // Respostas e confirmação
   const [respostas, setRespostas] = useState<Record<string, string>>({});
+  const [feedbacksImediatos, setFeedbacksImediatos] = useState<
+    Record<string, FeedbackImediatoQuestao>
+  >({});
+  const [verificandoQuestaoId, setVerificandoQuestaoId] = useState<string | null>(null);
   const [modalConfirmacaoOpen, setModalConfirmacaoOpen] = useState(false);
 
   // Cronômetro informativo (não bloqueante)
@@ -88,6 +94,7 @@ export default function RealizarAtividadeInterativaPage() {
         if (isMounted) {
           setTentativa(res.data);
           setRespostas(res.data.respostasSalvas || {});
+          setFeedbacksImediatos(res.data.respostasCorrigidasParciais || {});
           setSegundosDecorridos(res.data.tempoGastoSegundos || 0);
         }
       } catch (err: unknown) {
@@ -140,10 +147,32 @@ export default function RealizarAtividadeInterativaPage() {
     }
   };
 
-  const selecionarAlternativa = (questaoId: string, alternativaId: string) => {
+  const selecionarAlternativa = async (questaoId: string, alternativaId: string) => {
     if (submitting || resultado) return;
+    if (tentativa?.politicaGabarito === "imediato" && feedbacksImediatos[questaoId]) {
+      return;
+    }
+
     const novasRespostas = { ...respostas, [questaoId]: alternativaId };
     setRespostas(novasRespostas);
+
+    if (tentativa?.id && tentativa.politicaGabarito === "imediato") {
+      setVerificandoQuestaoId(questaoId);
+      try {
+        const res = await atividadeInterativaRepository.verificarRespostaImediato(
+          tentativa.id,
+          questaoId,
+          alternativaId
+        );
+        if (res.success && res.data) {
+          const fb = res.data;
+          setFeedbacksImediatos((prev) => ({ ...prev, [questaoId]: fb }));
+        }
+      } finally {
+        setVerificandoQuestaoId(null);
+      }
+      return;
+    }
 
     if (tentativa?.id) {
       salvarRascunhoRemoto(tentativa.id, novasRespostas, segundosDecorridos);
@@ -423,6 +452,97 @@ export default function RealizarAtividadeInterativaPage() {
           })}
         </div>
       </div>
+    );
+  }
+
+  // =========================================================================
+  // MODO GRAMMAR INTERATIVO (LACUNAS + OPÇÕES 1/2/3 + CORREÇÃO IMEDIATA)
+  // =========================================================================
+  const isGrammarMode =
+    tentativa.politicaGabarito === "imediato" ||
+    (atividade.tipo === "multipla_escolha" && !atividade.textoConteudo && !atividade.audioUrl);
+
+  // Modal reutilizado entre Grammar e Split-Screen
+  const confirmationModal = modalConfirmacaoOpen && (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-envio"
+      onClick={() => !submitting && setModalConfirmacaoOpen(false)}
+      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white border border-[#EAE5DC] rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:p-6 shadow-xl space-y-4 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
+      >
+        <div className="w-10 h-1.5 rounded-full bg-slate-300 mx-auto sm:hidden" aria-hidden="true" />
+        <h3 id="titulo-modal-envio" className="text-lg font-extrabold text-[#14171F]">
+          Confirmar envio da atividade?
+        </h3>
+        <p className="text-sm text-[#4D525D] leading-relaxed">
+          Você respondeu a <strong>{respondidasCount}</strong> de <strong>{totalQuestoes}</strong> questões.
+          Após o envio, suas respostas serão registradas com a nota final.
+        </p>
+
+        {respondidasCount < totalQuestoes && (
+          <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
+            <span>Atenção: ainda há questões sem resposta selecionada.</span>
+          </div>
+        )}
+
+        <div className="flex items-center justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={() => setModalConfirmacaoOpen(false)}
+            disabled={submitting}
+            className="px-4 py-2 border border-[#E5E0D7] rounded-full text-xs sm:text-sm font-bold text-[#252A34] hover:bg-[#FAF8F4] min-h-[42px]"
+          >
+            Revisar
+          </button>
+          <button
+            type="button"
+            onClick={submeterTentativa}
+            disabled={submitting}
+            className="px-5 py-2 bg-[#E14D43] hover:bg-[#CA3F36] text-white rounded-full text-xs sm:text-sm font-bold min-h-[42px] inline-flex items-center gap-2"
+          >
+            {submitting ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                Corrigindo...
+              </>
+            ) : (
+              "Confirmar Envio"
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (isGrammarMode) {
+    return (
+      <>
+        <GrammarExerciseView
+          atividade={atividade}
+          questoes={questoes}
+          respostas={respostas}
+          feedbacks={feedbacksImediatos}
+          verificandoId={verificandoQuestaoId}
+          segundosDecorridos={segundosDecorridos}
+          submitting={submitting}
+          isImmediate={tentativa.politicaGabarito === "imediato"}
+          onSelectOption={selecionarAlternativa}
+          onFinishClick={() => {
+            if (respondidasCount >= totalQuestoes) {
+              submeterTentativa();
+            } else {
+              setModalConfirmacaoOpen(true);
+            }
+          }}
+        />
+        {confirmationModal}
+      </>
     );
   }
 
@@ -820,62 +940,7 @@ export default function RealizarAtividadeInterativaPage() {
       </div>
 
       {/* Modal de Confirmação antes do Envio Definitivo */}
-      {modalConfirmacaoOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="titulo-modal-envio"
-          onClick={() => !submitting && setModalConfirmacaoOpen(false)}
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white border border-[#EAE5DC] rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:p-6 shadow-xl space-y-4 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200"
-          >
-            <div className="w-10 h-1.5 rounded-full bg-slate-300 mx-auto sm:hidden" aria-hidden="true" />
-            <h3 id="titulo-modal-envio" className="text-lg font-extrabold text-[#14171F]">
-              Confirmar envio da atividade?
-            </h3>
-            <p className="text-sm text-[#4D525D] leading-relaxed">
-              Você respondeu a <strong>{respondidasCount}</strong> de <strong>{totalQuestoes}</strong> questões.
-              Após o envio, suas respostas serão corrigidas imediatamente com o gabarito comentado.
-            </p>
-
-            {respondidasCount < totalQuestoes && (
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
-                <span>Atenção: ainda há questões sem resposta selecionada.</span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalConfirmacaoOpen(false)}
-                disabled={submitting}
-                className="px-4 py-2 border border-[#E5E0D7] rounded-full text-xs sm:text-sm font-bold text-[#252A34] hover:bg-[#FAF8F4] min-h-[42px]"
-              >
-                Revisar
-              </button>
-              <button
-                type="button"
-                onClick={submeterTentativa}
-                disabled={submitting}
-                className="px-5 py-2 bg-[#E14D43] hover:bg-[#CA3F36] text-white rounded-full text-xs sm:text-sm font-bold min-h-[42px] inline-flex items-center gap-2"
-              >
-                {submitting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Corrigindo...
-                  </>
-                ) : (
-                  "Confirmar Envio"
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {confirmationModal}
     </div>
   );
 }

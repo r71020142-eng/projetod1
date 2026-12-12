@@ -357,15 +357,22 @@ export function validarRubricaPratica(
  * - Pontuação positiva maior que zero
  */
 export function validarQuestaoExercicioInterativo(
-  questao: Partial<QuestaoObjetiva>
+  questao: Partial<QuestaoObjetiva>,
+  options?: { minAlternativas?: number; maxAlternativas?: number }
 ): { isValid: boolean; errors: string[] } {
   const base = validarQuestaoObjetiva(questao);
   const errors = [...base.errors];
 
+  const minAlts = options?.minAlternativas ?? 4;
+  const maxAlts = options?.maxAlternativas ?? 4;
   const alts = questao.alternativas || [];
-  if (alts.length !== 4) {
+  if (alts.length < minAlts || alts.length > maxAlts) {
     const filtered = errors.filter((e) => !e.includes("deve possuir entre"));
-    filtered.push(`A questão deve possuir exatamente 4 alternativas (atual: ${alts.length}).`);
+    const esperado =
+      minAlts === maxAlts
+        ? `exatamente ${minAlts} alternativas`
+        : `entre ${minAlts} e ${maxAlts} alternativas`;
+    filtered.push(`A questão deve possuir ${esperado} (atual: ${alts.length}).`);
     return {
       isValid: false,
       errors: filtered,

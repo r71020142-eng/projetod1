@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Users,
   User,
+  Sparkles,
 } from "lucide-react";
 import {
   atividadeInterativaRepository,
@@ -32,6 +33,15 @@ const ORDEM_NIVEIS: Record<string, number> = {
 };
 
 type ModoOrdenacao = "nivel" | "categoria" | "recentes" | "audio";
+type TrilhaBiblioteca = "todas" | "grammar" | "leitura";
+
+function isGrammarAtividade(atv: AtividadeAlunoResumo): boolean {
+  return (
+    atv.tipo === "multipla_escolha" ||
+    atv.categoria.toLowerCase().includes("grammar") ||
+    atv.categoria.toLowerCase().includes("gramática")
+  );
+}
 
 function getActivityHref(atv: AtividadeAlunoResumo): string {
   if (atv.tentativasRestantes > 0) {
@@ -65,14 +75,22 @@ function ActivityRowCard({
           </p>
         </div>
 
-        {(highlightFlame || Boolean(atv.audioUrl)) && (
+        {(highlightFlame || Boolean(atv.audioUrl) || isGrammarAtividade(atv)) && (
           <span
             className="w-7 h-7 rounded-full bg-[#FAF2DD] border border-[#EFE2BE] text-[#C58A28] flex items-center justify-center shrink-0"
-            title={atv.audioUrl ? "Inclui narração em áudio" : "Atividade recomendada"}
+            title={
+              atv.audioUrl
+                ? "Inclui narração em áudio"
+                : isGrammarAtividade(atv)
+                ? "Exercício interativo de Grammar"
+                : "Atividade recomendada"
+            }
             aria-hidden="true"
           >
             {atv.audioUrl ? (
               <Headphones className="w-3.5 h-3.5" />
+            ) : isGrammarAtividade(atv) ? (
+              <Sparkles className="w-3.5 h-3.5" />
             ) : (
               <Flame className="w-3.5 h-3.5" />
             )}
@@ -140,10 +158,21 @@ export default function AlunoAtividadesBibliotecaPage() {
 
   // Filtros e ordenação
   const [busca, setBusca] = useState("");
+  const [trilha, setTrilha] = useState<TrilhaBiblioteca>("todas");
   const [filtroNivel, setFiltroNivel] = useState<string>("Todos");
   const [filtroSituacao, setFiltroSituacao] = useState<"todas" | "pendentes" | "concluidas">("todas");
   const [abaDestino, setAbaDestino] = useState<"todas" | "turma" | "individuais">("todas");
   const [ordenacao, setOrdenacao] = useState<ModoOrdenacao>("nivel");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const cat = new URLSearchParams(window.location.search).get("categoria")?.toLowerCase();
+    if (cat === "grammar" || cat === "gramatica") {
+      setTrilha("grammar");
+    } else if (cat === "leitura" || cat === "reading") {
+      setTrilha("leitura");
+    }
+  }, []);
 
   const carregarDados = useCallback(async () => {
     setLoading(true);
@@ -179,19 +208,25 @@ export default function AlunoAtividadesBibliotecaPage() {
     return ordenadas.slice(0, 6);
   }, [atividades]);
 
-  // Contadores por nível CEFR para as pílulas
+  const atividadesDaTrilha = useMemo(() => {
+    if (trilha === "grammar") return atividades.filter(isGrammarAtividade);
+    if (trilha === "leitura") return atividades.filter((a) => !isGrammarAtividade(a));
+    return atividades;
+  }, [atividades, trilha]);
+
+  // Contadores por nível CEFR para as pílulas (respeitando a trilha selecionada)
   const contagemNiveis = useMemo(() => {
     const mapa: Record<string, number> = { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 };
-    for (const atv of atividades) {
+    for (const atv of atividadesDaTrilha) {
       if (mapa[atv.nivel] !== undefined) {
         mapa[atv.nivel] += 1;
       }
     }
     return mapa;
-  }, [atividades]);
+  }, [atividadesDaTrilha]);
 
   const atividadesFiltradas = useMemo(() => {
-    const base = atividades.filter((atv) => {
+    const base = atividadesDaTrilha.filter((atv) => {
       if (busca.trim()) {
         const termo = busca.toLowerCase();
         const matchTitulo = atv.titulo.toLowerCase().includes(termo);
@@ -243,7 +278,7 @@ export default function AlunoAtividadesBibliotecaPage() {
       const audioDiff = (b.audioUrl ? 1 : 0) - (a.audioUrl ? 1 : 0);
       return audioDiff !== 0 ? audioDiff : (ORDEM_NIVEIS[a.nivel] ?? 99) - (ORDEM_NIVEIS[b.nivel] ?? 99);
     });
-  }, [atividades, busca, filtroNivel, filtroSituacao, abaDestino, ordenacao]);
+  }, [atividadesDaTrilha, busca, filtroNivel, filtroSituacao, abaDestino, ordenacao]);
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto pb-12 animate-in fade-in duration-200">
@@ -372,11 +407,48 @@ export default function AlunoAtividadesBibliotecaPage() {
           </div>
         </div>
 
+        {/* Abas de Trilha: Tudo | Grammar | Leitura & Áudio */}
+        <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="Filtrar por modalidade de prática">
+          {(
+            [
+              { id: "todas", label: "Tudo", count: atividades.length },
+              {
+                id: "grammar",
+                label: "Grammar",
+                count: atividades.filter(isGrammarAtividade).length,
+              },
+              {
+                id: "leitura",
+                label: "Reading & Áudio",
+                count: atividades.filter((a) => !isGrammarAtividade(a)).length,
+              },
+            ] as const
+          ).map((item) => {
+            const active = trilha === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setTrilha(item.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-bold transition-all min-h-[38px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E14D43] ${
+                  active
+                    ? "border-[#14171F] bg-[#14171F] text-white shadow-2xs"
+                    : "border-[#E5E0D7] bg-white text-[#252A34] hover:border-[#CFC8BC]"
+                }`}
+              >
+                <span>{item.label}</span>
+                <span className={active ? "text-white/75" : "text-[#8A909B]"}>{item.count}</span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Pílulas de Nível CEFR com contagem ao lado */}
         <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="Filtrar por nível">
           {NIVEIS_CEFR.map((nivel) => {
             const active = filtroNivel === nivel;
-            const count = nivel === "Todos" ? atividades.length : contagemNiveis[nivel] || 0;
+            const count = nivel === "Todos" ? atividadesDaTrilha.length : contagemNiveis[nivel] || 0;
 
             return (
               <button
@@ -475,6 +547,7 @@ export default function AlunoAtividadesBibliotecaPage() {
               type="button"
               onClick={() => {
                 setBusca("");
+                setTrilha("todas");
                 setFiltroNivel("Todos");
                 setFiltroSituacao("todas");
                 setAbaDestino("todas");

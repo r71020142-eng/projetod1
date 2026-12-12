@@ -364,10 +364,16 @@ export function ExercicioForm({ initialData, isEditing = false }: ExercicioFormP
       return;
     }
 
-    // Validação estrita de cada questão com 4 alternativas
+    // Validação de alternativas (3 a 4 para Grammar imediato, 4 padrão nos demais)
     for (let i = 0; i < questoes.length; i++) {
       const q = questoes[i];
-      const val = validarQuestaoExercicioInterativo(q);
+      const minAlts =
+        (initialData?.politicaGabarito === "imediato" ||
+          categoria.toLowerCase().includes("grammar")) &&
+        q.alternativas.length >= 3
+          ? 3
+          : 4;
+      const val = validarQuestaoExercicioInterativo(q, { minAlternativas: minAlts, maxAlternativas: 4 });
       if (!val.isValid) {
         setFormError(`Erro na Questão ${i + 1}: ${val.errors.join("; ")}`);
         return;
@@ -406,7 +412,11 @@ export function ExercicioForm({ initialData, isEditing = false }: ExercicioFormP
         status,
         notaMaxima: 10,
         notaMinimaAprovacao: 7.0,
-        politicaGabarito: "apos_tentativa",
+        politicaGabarito:
+          initialData?.politicaGabarito ||
+          (tipo === "multipla_escolha" && categoria.toLowerCase().includes("grammar")
+            ? "imediato"
+            : "apos_tentativa"),
       };
 
       let res;
